@@ -1,0 +1,584 @@
+{
+  "haskell-cabal-lock": {
+    "hackage": {
+      "OneTuple-0.4.3-b4f5cbe7bc4d2be9cb67411da1977f1a084f981d95111dc92e745820ad4a6075": {
+        "name": "OneTuple",
+        "version": "0.4.3",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/OneTuple-0.4.3/revision/0.cabal",
+          "hash": "sha256-D1YgkzhQp4uEnAmIy/wiiKsydLiQhL9mgfUUFD0/gio="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/OneTuple/OneTuple-0.4.3.tar.gz",
+          "hash": "sha256-rEuz/b2OOpqEZrXBSwN3Semqxd6dEtxZyuGC4C0LpmQ="
+        }
+      },
+      "QuickCheck-2.18.0.0-78fabbe0a25a3eece58b03ae0e54393896cfab2f9a3ba638cb5404b31f05532d": {
+        "name": "QuickCheck",
+        "version": "2.18.0.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/QuickCheck-2.18.0.0/revision/0.cabal",
+          "hash": "sha256-jakksQCcnxNS/zZ6sDNF42eVlYx7tsFWqkYOMQB1Pf0="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/QuickCheck/QuickCheck-2.18.0.0.tar.gz",
+          "hash": "sha256-mXsMx6gc7vhoT0b39roVNzj94H2gIti+zFy7pNT56jg="
+        }
+      },
+      "StateVar-1.2.2-e59662e8699f56a92dcfdda2bb2226f6743deca2c6c2da951998cbd7c4a49163": {
+        "name": "StateVar",
+        "version": "1.2.2",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/StateVar-1.2.2/revision/0.cabal",
+          "hash": "sha256-PAIsAEhf4WXjCA1dprPKnJsC9ixd7rxYTRs9EwnOZz4="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/StateVar/StateVar-1.2.2.tar.gz",
+          "hash": "sha256-Lj9AIkUQ1ph8l1Bc6HLWuuLei43E8tfBpHxYG/XZM78="
+        }
+      },
+      "aeson-2.3.1.0-c708fa516ce1de036a60ddae406477ef6cf31751b31b52d27a6cd7dfbe569aae": {
+        "name": "aeson",
+        "version": "2.3.1.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/aeson-2.3.1.0/revision/0.cabal",
+          "hash": "sha256-lXDWZNTKeov5F3sNCEmQlVQELMObJg4+GdG9an0tVDM="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/aeson/aeson-2.3.1.0.tar.gz",
+          "hash": "sha256-vWVNPb/kzXR92XmS8/TwfXWfhhhASjx6nRhcWj1aMmg="
+        }
+      },
+      "ansi-terminal-1.1.5-ff82cb9e06032b535407921b46f44ff08e747f97d4f9edc42502b187676b1c0d": {
+        "name": "ansi-terminal",
+        "version": "1.1.5",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/ansi-terminal-1.1.5/revision/0.cabal",
+          "hash": "sha256-QI2SMuUwTv6tcY+WE41tfrLaYIxhIcXA3GpxqDOxQyA="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/ansi-terminal/ansi-terminal-1.1.5.tar.gz",
+          "hash": "sha256-qPhK+JhT501NtbcUQGjgDlM//iUuJoVKIszNCUZKok4="
+        }
+      },
+      "ansi-terminal-types-1.1.3-68aa29fff0d052abf7ac41b4c539752f57e46b09f1c9cd671d57d87c2deb987d": {
+        "name": "ansi-terminal-types",
+        "version": "1.1.3",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/ansi-terminal-types-1.1.3/revision/0.cabal",
+          "hash": "sha256-HWBh7OrzWp7SabgRd91MjGBAOkmVJvf2j9/6TseELn8="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/ansi-terminal-types/ansi-terminal-types-1.1.3.tar.gz",
+          "hash": "sha256-4Vt0/uJgFpFUuZFy/7RWUmEUfXCR8lKIlJYjx2/XYrw="
+        }
+      },
+      "assoc-1.1.1-4546c32ceef629fd47158e36c204ee4f6361bdea8a83bf6b63ee0a20154e6cde": {
+        "name": "assoc",
+        "version": "1.1.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/assoc-1.1.1/revision/2.cabal",
+          "hash": "sha256-dmsQQO2lJVv88Q4amFnAbQ7WrQ4qyH7ZFbsDVXTRCuQ="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/assoc/assoc-1.1.1.tar.gz",
+          "hash": "sha256-2CyzJQAcXcf8LuPdMCah12+Cz2ugNzev7aO2cewykmw="
+        }
+      },
+      "async-2.2.6-08d6ac1cfffd14be854dc8d72f3725482b099226473bcc4363755c8563a40d6e": {
+        "name": "async",
+        "version": "2.2.6",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/async-2.2.6/revision/0.cabal",
+          "hash": "sha256-RdVYfYo0in4rPwTelj/mM9tJtJzeEMoeb4NL7zuuzuk="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/async/async-2.2.6.tar.gz",
+          "hash": "sha256-1jcK5ud/LBBGCFyueroqhhbU4SXjirPCM3jq6CK7YZw="
+        }
+      },
+      "base-orphans-0.9.4-0ae84feedec924bfb8c6bcc2a0cee1d4c25eb710326af447c1a75330ac078fd2": {
+        "name": "base-orphans",
+        "version": "0.9.4",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/base-orphans-0.9.4/revision/0.cabal",
+          "hash": "sha256-AB8rMJS3obAOn9XcxRmmK4sUehdUv1UPpCYB/4aOK2U="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/base-orphans/base-orphans-0.9.4.tar.gz",
+          "hash": "sha256-YfXxytDORfCgh1XjhK+lpst1pgk7EGv4l3ljQH/vtqQ="
+        }
+      },
+      "bifunctors-5.6.3-809008b3efef55380ad4095aff0869a0e1f94b9348f567f16ae5416b35895652": {
+        "name": "bifunctors",
+        "version": "5.6.3",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/bifunctors-5.6.3/revision/1.cabal",
+          "hash": "sha256-WPHWbbce2d1wZI6soaCYayk1Szpptb/XKc4aiWdmRm4="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/bifunctors/bifunctors-5.6.3.tar.gz",
+          "hash": "sha256-FPjzOBorwP2nwSV45YI+Oly5BS56OxJmMD6gIFf/bkM="
+        }
+      },
+      "character-ps-0.1-5c91ba4c840915340bfb2bd5a7a2e6b1d77291bd2e909aacf6a7697666152e3f": {
+        "name": "character-ps",
+        "version": "0.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/character-ps-0.1/revision/0.cabal",
+          "hash": "sha256-s47RwHrknnRh5Eyh0Aycok0dywCEJMzZGZFvkv1I2f4="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/character-ps/character-ps-0.1.tar.gz",
+          "hash": "sha256-vZFHjLNgl6U/XXO2frgElnXfwe8hJ6IWdtPM6+Ko248="
+        }
+      },
+      "colour-2.3.7-ddf41295996cd5b6f016159c2806e659ba1c08922b1173e986a4a08803a59a07": {
+        "name": "colour",
+        "version": "2.3.7",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/colour-2.3.7/revision/0.cabal",
+          "hash": "sha256-YT3I1fblG6vlc5inQquNXClk+pi3c/O/bmpyt+h/HG4="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/colour/colour-2.3.7.tar.gz",
+          "hash": "sha256-NvAF43qCGqg+rmrmb39sStmvdvvjSYBz6U9rzdqdMVM="
+        }
+      },
+      "comonad-5.0.10-44e77b1efd9d5ab83649ff7f68e35058e90411ac4b4133198cb17d70bc3aa907": {
+        "name": "comonad",
+        "version": "5.0.10",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/comonad-5.0.10/revision/0.cabal",
+          "hash": "sha256-6GBuAQ4wb0EBkCbpSwZ2mTwXUmDR2JCORRiysGpAJys="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/comonad/comonad-5.0.10.tar.gz",
+          "hash": "sha256-/N866/J3B1AxD3v+0i92lbgH0r8jBygARKwMwzCOZBQ="
+        }
+      },
+      "contravariant-1.5.6-b48d607ba3141b488f166e0294539e0eb0ea53d73328f9f61580b2b5af33822e": {
+        "name": "contravariant",
+        "version": "1.5.6",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/contravariant-1.5.6/revision/0.cabal",
+          "hash": "sha256-KI8dPm+zrc+fNvKP+hiWc/LxMDgSKW37JSNHitMd2eI="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/contravariant/contravariant-1.5.6.tar.gz",
+          "hash": "sha256-JeSBnYPkQ7/Jn9yhtjuex3r4spr992tNAvsK49LO7Qo="
+        }
+      },
+      "data-fix-0.3.4-d9d5c8fc6f2d212513d5dd8929ad5473f857cda25237ae0c6b08f29319f8000c": {
+        "name": "data-fix",
+        "version": "0.3.4",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/data-fix-0.3.4/revision/2.cabal",
+          "hash": "sha256-IANgxJzIHPi4u99Jr9Su4D//0J0zlbCAp+fGX88B0xM="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/data-fix/data-fix-0.3.4.tar.gz",
+          "hash": "sha256-Pgcgv2xMZ3C1e3tRpU1G2ij6jv0gva8VZXq3+lAWGXU="
+        }
+      },
+      "distributive-0.6.3-ba55fb2da84b2ff91cd5583f219f4b63ba1e072ec75dd2a4ffac55bdf8aec2a3": {
+        "name": "distributive",
+        "version": "0.6.3",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/distributive-0.6.3/revision/0.cabal",
+          "hash": "sha256-nex81NxJMl9VGy8r8gBM/iRUshHliCJlzIeIDUOCsfg="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/distributive/distributive-0.6.3.tar.gz",
+          "hash": "sha256-0vkjfrJKFPTYkJz75MyrQcNQqphNRUMqbLMIBJhCzaA="
+        }
+      },
+      "dlist-1.0-6fb101847441eeaed75b4a7d81449f979877db6a2c964dd8486b6d0c014a1acc": {
+        "name": "dlist",
+        "version": "1.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/dlist-1.0/revision/2.cabal",
+          "hash": "sha256-hUcnWUxagWqz0Q8VsbxP7a+eP30e9Reiu5AR8puiYdI="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/dlist/dlist-1.0.tar.gz",
+          "hash": "sha256-D2gFpv68TRj7z5xCmhi/MWUQ7uyg4zxPgHLRrFGbDNI="
+        }
+      },
+      "hashable-1.5.1.0-b7af14e1cef60d9fb01a92ef1020bd02fe8bdf3dafc5f8d2a5d3b92aaaef56e3": {
+        "name": "hashable",
+        "version": "1.5.1.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/hashable-1.5.1.0/revision/0.cabal",
+          "hash": "sha256-FA/Fra0Wb3tSdWfL0m/0gejaSma9/IS+Pd8o2+tm8nU="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/hashable/hashable-1.5.1.0.tar.gz",
+          "hash": "sha256-q5lVm/VeHY8s7kWX7jcInzq3whBUHu0cDqFnPLsDswo="
+        }
+      },
+      "indexed-traversable-0.1.5-d8444f172997a1deac62753155f8fc7f34b75ecc0eb9103e961e3f89b8581fb9": {
+        "name": "indexed-traversable",
+        "version": "0.1.5",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/indexed-traversable-0.1.5/revision/0.cabal",
+          "hash": "sha256-8LG1FN/AhSgdC0uTOPwL0MHSXudzBvKhRP/gErCv74w="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/indexed-traversable/indexed-traversable-0.1.5.tar.gz",
+          "hash": "sha256-iYF44L7kbfr62VnscS2I5avCkR0DTD2tJ+NEt9uMT4w="
+        }
+      },
+      "indexed-traversable-instances-0.1.2.1-cfb09c4c392726679f4354469fc6e9b6de87854ca711429d04c5debd8571981c": {
+        "name": "indexed-traversable-instances",
+        "version": "0.1.2.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/indexed-traversable-instances-0.1.2.1/revision/0.cabal",
+          "hash": "sha256-dkYNBcw5M6IZYsd0RADSWUFEwAutwjyPin1d+9Obvm4="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/indexed-traversable-instances/indexed-traversable-instances-0.1.2.1.tar.gz",
+          "hash": "sha256-A+QsMej4D01DA5cqCRY7yML8auUD9zNNhdr263ySWsc="
+        }
+      },
+      "integer-conversion-0.1.1-42267ba23eab128c508e826763912dbbee3cf99ab756bfd3c7662f180497831c": {
+        "name": "integer-conversion",
+        "version": "0.1.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/integer-conversion-0.1.1/revision/2.cabal",
+          "hash": "sha256-Ej0bCIQE8JdlAMaNgQWXiqLjKQjOVQjjKuvSN/BEfJ8="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/integer-conversion/integer-conversion-0.1.1.tar.gz",
+          "hash": "sha256-I/vk2uj0KZSwBoJQq07+SOZVGS+RfxK0wQ4g1oeBLEs="
+        }
+      },
+      "integer-logarithms-1.0.5-2ffb02fc7def584cd74ba37e14e64f4bfedf80101061fccc5c93bf80b9a7656f": {
+        "name": "integer-logarithms",
+        "version": "1.0.5",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/integer-logarithms-1.0.5/revision/0.cabal",
+          "hash": "sha256-hwzoCi5wTxebzaEu4QY4mkhBAPrBU0q/1YeqqlGXjms="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/integer-logarithms/integer-logarithms-1.0.5.tar.gz",
+          "hash": "sha256-fVcwxYyw7Ant0YfS2QrYb+lk6GhCSG1hYbar4TwBwnM="
+        }
+      },
+      "network-uri-2.6.4.2-1d5200d3b7842d6e08774e221260379fdc107c2c3caa01eac55cbbc56f1f4628": {
+        "name": "network-uri",
+        "version": "2.6.4.2",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/network-uri-2.6.4.2/revision/1.cabal",
+          "hash": "sha256-b/+1c3OWK1ZRotuLCvcyCYs78CmnztdqmFVhXeICZYg="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/network-uri/network-uri-2.6.4.2.tar.gz",
+          "hash": "sha256-ErJEzw0M9p207S4Mff9FLXMUJwys3uXtcQD5+OMeSH4="
+        }
+      },
+      "optparse-applicative-0.19.0.0-987f01253cb55d8d4fca88fc0cc603d827c4d6e9b55789ec3c1760300d92cb24": {
+        "name": "optparse-applicative",
+        "version": "0.19.0.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/optparse-applicative-0.19.0.0/revision/1.cabal",
+          "hash": "sha256-TB3L2/JJj3zdiIJuh2QD23+NgZMZYgYOxMOlehhsbMM="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/optparse-applicative/optparse-applicative-0.19.0.0.tar.gz",
+          "hash": "sha256-dhqvRILfdbpYPMxC+WpAyO0KUfq2nLopGk1NdSN2SDM="
+        }
+      },
+      "prettyprinter-1.7.2-d157a512a1065530cfd2b23d92c6dea04a1d7c7e05c468a005b78e00d99e7f5b": {
+        "name": "prettyprinter",
+        "version": "1.7.2",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/prettyprinter-1.7.2/revision/0.cabal",
+          "hash": "sha256-46gC6pOdRlsuN7n6Cdjlu4i1d11tYt0uxsoytjQWZW0="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/prettyprinter/prettyprinter-1.7.2.tar.gz",
+          "hash": "sha256-7xdzMCCP4nFnKbttfoNBMd4FhMMYrLTiO9LE7PAm56w="
+        }
+      },
+      "prettyprinter-ansi-terminal-1.1.4-2afe6672f38dad2332bb6959dd7617218ab97b69be14632db66355ac7f0cb853": {
+        "name": "prettyprinter-ansi-terminal",
+        "version": "1.1.4",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/prettyprinter-ansi-terminal-1.1.4/revision/0.cabal",
+          "hash": "sha256-UYS6YAKmUN4zB1RzR+q6Gb3JuC62jpQ/QGgYyqIVzk8="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/prettyprinter-ansi-terminal/prettyprinter-ansi-terminal-1.1.4.tar.gz",
+          "hash": "sha256-qPzcXwEZUo4LrtN+7iYG6P+wcY1cVOXimkLngdYh1E8="
+        }
+      },
+      "primitive-0.9.1.0-c584844316b6818d19226f9590765257c68d121fcad9e774ef235e64895b6de1": {
+        "name": "primitive",
+        "version": "0.9.1.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/primitive-0.9.1.0/revision/1.cabal",
+          "hash": "sha256-dWsiLHFbxu9bqB+mnNuqIMXFO+tvFvF0uLrMk6bSOfA="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/primitive/primitive-0.9.1.0.tar.gz",
+          "hash": "sha256-3SxixYUPYUPKlsjQs7B+QFotgShY+ulI0igZK+Gwl8I="
+        }
+      },
+      "random-1.3.1-ebd641dd79f2b49ee6cb98824d2279ffa9b274474fd2285ae0b1ab40577b77e1": {
+        "name": "random",
+        "version": "1.3.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/random-1.3.1/revision/0.cabal",
+          "hash": "sha256-C09knD54cTssytFTUlHuNLFII3+yIp1wWMKx2czDJLg="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/random/random-1.3.1.tar.gz",
+          "hash": "sha256-M2xVhHMZ7Lqvx/F832mGirHULgzv7TjP/oNkQ4V6YLM="
+        }
+      },
+      "scientific-0.3.8.1-b32faf34173290195eeb34936529454fa28c5274efee8e60bc63173fc031dacb": {
+        "name": "scientific",
+        "version": "0.3.8.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/scientific-0.3.8.1/revision/0.cabal",
+          "hash": "sha256-EbDDvMVy8I3csTv62U34XgMj85kV50yuLXogXGMbTTA="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/scientific/scientific-0.3.8.1.tar.gz",
+          "hash": "sha256-z47rlT6AUYMGsPutsZtGuci8GGqCvVDmQmfUkF/kq0Y="
+        }
+      },
+      "semialign-1.4-4e8ba624306bd8b657c9c920b6c7602ecfba11f8560079ee5b251ae19666309d": {
+        "name": "semialign",
+        "version": "1.4",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/semialign-1.4/revision/0.cabal",
+          "hash": "sha256-z228t3xdka+kRFcjtnAsIitMLr1/hxRm5/C9+o7XAHE="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/semialign/semialign-1.4.tar.gz",
+          "hash": "sha256-IPJ53dMdiLcnAGG2+MN8m+hkYydzfdPXXzrNOl+RVsE="
+        }
+      },
+      "semigroupoids-6.0.2-f85031138ecd99c30a60cb5bbb93afe09b77290621ce4a5a941b6838c06dd67e": {
+        "name": "semigroupoids",
+        "version": "6.0.2",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/semigroupoids-6.0.2/revision/1.cabal",
+          "hash": "sha256-UsWjRv33Q4Bhj2f/eEmJ75B4SY273/CeTY4v7SAgLiw="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/semigroupoids/semigroupoids-6.0.2.tar.gz",
+          "hash": "sha256-dJjTDs6+zzOV5VCr1z4oJylmzIJq3fEtubbbOE5hglk="
+        }
+      },
+      "splitmix-0.1.3.2-b6ff4e56b6e971bd173f16536964341c0d45537889895d47f91350c824ef522d": {
+        "name": "splitmix",
+        "version": "0.1.3.2",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/splitmix-0.1.3.2/revision/0.cabal",
+          "hash": "sha256-pVfP9l7tH3Dzo7RoQjzVjnqalWTFzADHahPeZN7JvL0="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/splitmix/splitmix-0.1.3.2.tar.gz",
+          "hash": "sha256-6Xh+O3NziT9qWucG1QhLscWgw9Gyzpgm4DOOdOyxrQw="
+        }
+      },
+      "strict-0.5.1-43b61a274738757788c606c0ac1d4c628df9c00718645292b84f5bc474d89a2f": {
+        "name": "strict",
+        "version": "0.5.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/strict-0.5.1/revision/1.cabal",
+          "hash": "sha256-WMNzt8d0jLtKWmyMFQc/maHBCpqbtolKwz9Dpc25AfI="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/strict/strict-0.5.1.tar.gz",
+          "hash": "sha256-PpWyibmTlrh30EsUix/j4tDOmfEPHvZ7nnk1bcFSwxs="
+        }
+      },
+      "tagged-0.8.10-67c370fb2a081a14060250e906b5c6dd315b84a21447d179ba75655cfc73ba8e": {
+        "name": "tagged",
+        "version": "0.8.10",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/tagged-0.8.10/revision/1.cabal",
+          "hash": "sha256-6bl8mOmCeYHWLzfF/r+ea7tnrOySuL1B/Z96zl6zHTI="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/tagged/tagged-0.8.10.tar.gz",
+          "hash": "sha256-PqVvvs5oh9qVXzUcUUK2kX18qnRbe2yquC2zw/+GZ7k="
+        }
+      },
+      "tasty-1.5.4-ee5218019429fc22a1dce88c711f91d63b077668727ec44f20410ffc21fb3f35": {
+        "name": "tasty",
+        "version": "1.5.4",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/tasty-1.5.4/revision/0.cabal",
+          "hash": "sha256-SfgwfXjH1rGVnURIFShY7+ECyl6bKJvggrm/Ih55gIQ="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/tasty/tasty-1.5.4.tar.gz",
+          "hash": "sha256-C6VyZuM+rcqllVlhk52snAKpw3sqrrzncz8Da1yE03Q="
+        }
+      },
+      "text-iso8601-0.2.0.0-8a4d756686f731dfa3e56fa293a9edf90ee15aebc5eb34e892282b1ee266701d": {
+        "name": "text-iso8601",
+        "version": "0.2.0.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/text-iso8601-0.2.0.0/revision/0.cabal",
+          "hash": "sha256-27jlDVZZfVw5oke641WrrIqAJWQ+3Iiw2sIKBHAv4Z4="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/text-iso8601/text-iso8601-0.2.0.0.tar.gz",
+          "hash": "sha256-EGwbQnjRumL2ztwXman6uEEvB0oRspEUB1tl0NyjAGI="
+        }
+      },
+      "text-short-0.1.6.1-1a700673905b3b10b97b9df5d3cc6044439b0ed61693f84e6285eef8988465e9": {
+        "name": "text-short",
+        "version": "0.1.6.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/text-short-0.1.6.1/revision/0.cabal",
+          "hash": "sha256-MwsDek90wGnh7P4JCLr4+1JlJu819HkivWeuKz2IaGQ="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/text-short/text-short-0.1.6.1.tar.gz",
+          "hash": "sha256-XkHY70donI7ocKrVHt9ZFqk7gftgDSREYI0ln+n8/vs="
+        }
+      },
+      "th-abstraction-0.7.2.0-9de675393ec15192444b128a5ce2421a9bf8563f20ad1cee06ee11f49603d26c": {
+        "name": "th-abstraction",
+        "version": "0.7.2.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/th-abstraction-0.7.2.0/revision/0.cabal",
+          "hash": "sha256-OAgZ1uFGRb9mr5m26j09QwnFI8fQ7jduBngEJiLxwnI="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/th-abstraction/th-abstraction-0.7.2.0.tar.gz",
+          "hash": "sha256-x8fCkJLp9ti6qhthPZfmY4oTaU8vKpJdErrZlqP9EvE="
+        }
+      },
+      "th-compat-0.1.7-6c13b5eb1122ebedcdd99bbb517ee147faf496d9d5ba8badb0779c12dc55b525": {
+        "name": "th-compat",
+        "version": "0.1.7",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/th-compat-0.1.7/revision/0.cabal",
+          "hash": "sha256-RJvgmk4/RupGRXAMAmYkxLbwZvUIGHMmwoTb3qiIS8k="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/th-compat/th-compat-0.1.7.tar.gz",
+          "hash": "sha256-v+ro+tXrRzhV8ct9TRIufGFkRo+7OhdGZYfDE063FnY="
+        }
+      },
+      "these-1.2.1-84a12022d94723aa14d7acca1e46663f52df9c2a9aaebce0ddabd1894480241b": {
+        "name": "these",
+        "version": "1.2.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/these-1.2.1/revision/3.cabal",
+          "hash": "sha256-uhrsmlAusrP5DvJU9CBGijxOW5t+gyTj3ccDUUPJJkA="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/these/these-1.2.1.tar.gz",
+          "hash": "sha256-84h3fyot14FILSQhfArP32qruJ4QakScm5s55iuFDEs="
+        }
+      },
+      "time-compat-1.9.9-6a7a07c453ead887b2330c4ea8ff906205892b871574fa13dfc5520574fd957a": {
+        "name": "time-compat",
+        "version": "1.9.9",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/time-compat-1.9.9/revision/1.cabal",
+          "hash": "sha256-DCkeDDyH7giyUXEHtikBsQKgQNyGIDtTvfB6lv9WMuA="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/time-compat/time-compat-1.9.9.tar.gz",
+          "hash": "sha256-VzSZxKJE9TYykb63+PYu27W4U7XEqetnv1wtlxg22As="
+        }
+      },
+      "transformers-compat-0.8-1fe64f194c0590798a0c0c4293b9eb2f79e6855d5d3e70ad341033584f446568": {
+        "name": "transformers-compat",
+        "version": "0.8",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/transformers-compat-0.8/revision/0.cabal",
+          "hash": "sha256-JG0tVcSXBZL7aNnZKC0a9xlymvGog8HFt0/dSdUIZtw="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/transformers-compat/transformers-compat-0.8.tar.gz",
+          "hash": "sha256-F4DGXKN+KOckgBwindnFziZCkX5eMTA7BiO72h0rCF8="
+        }
+      },
+      "unordered-containers-0.2.21-c8c0e8d8cb9db20c5288d431af6f01e46ae77b57c2632a1b8c86f2620c3bfeba": {
+        "name": "unordered-containers",
+        "version": "0.2.21",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/unordered-containers-0.2.21/revision/2.cabal",
+          "hash": "sha256-xd4fszd+08X0zYUadx0azFw30va+8KSZKVwOiFfaVgU="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/unordered-containers/unordered-containers-0.2.21.tar.gz",
+          "hash": "sha256-YGklj5D14AvkiaVkJH44E7YjSb8wivPrHZz3vgsmSFk="
+        }
+      },
+      "uuid-types-1.0.6.1-069db5f9a30b3c09793647b1655667fa1f51207e221320f3b47b2658c7788e91": {
+        "name": "uuid-types",
+        "version": "1.0.6.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/uuid-types-1.0.6.1/revision/0.cabal",
+          "hash": "sha256-leW8eeNQPJvX5o8MdjlAB0TIJAdKCi4OTHQ4ohyMTU8="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/uuid-types/uuid-types-1.0.6.1.tar.gz",
+          "hash": "sha256-L18aZKNRAzWlT2QRbwIojCgTaOzzX+4yZMzVqgdpMcs="
+        }
+      },
+      "vector-0.13.2.0-bb0a94d98722afaca9eca729fae3ad1ea31104f4db47a53fdca139fb7e1d74a6": {
+        "name": "vector",
+        "version": "0.13.2.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/vector-0.13.2.0/revision/5.cabal",
+          "hash": "sha256-PsEt5YDuMc6sibMU/QC1BX7UAZjAs9np2vpUwZQeaUI="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/vector/vector-0.13.2.0.tar.gz",
+          "hash": "sha256-nUS1LHIOkLcsJkli7WOcOAY1tnG6t6mL1By/Bmc87FU="
+        }
+      },
+      "vector-0.13.2.0-l-benchmarks-O2-f1e8026df1a31472621ffb17770944d8006c538de95d8a5bb0b6d4030015d531": {
+        "name": "vector",
+        "version": "0.13.2.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/vector-0.13.2.0/revision/5.cabal",
+          "hash": "sha256-PsEt5YDuMc6sibMU/QC1BX7UAZjAs9np2vpUwZQeaUI="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/vector/vector-0.13.2.0.tar.gz",
+          "hash": "sha256-nUS1LHIOkLcsJkli7WOcOAY1tnG6t6mL1By/Bmc87FU="
+        }
+      },
+      "vector-stream-0.1.0.1-15fe81db76602caf247f71c317c21cd3ff29abf6af3181ace1be02fd95d11458": {
+        "name": "vector-stream",
+        "version": "0.1.0.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/vector-stream-0.1.0.1/revision/4.cabal",
+          "hash": "sha256-SDvm3xPHIWmpF2QFiWZvn+znvqn6E/zUHQUtqzfqKJ4="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/vector-stream/vector-stream-0.1.0.1.tar.gz",
+          "hash": "sha256-17cUWTC8zCjdQYpplmZ11ebIvjlyOtfIVGs/1PkgFyI="
+        }
+      },
+      "witherable-0.5-462bcaa212555ca2e25419ed939f8755e6321a31aae6a417323a24e2ac3864bf": {
+        "name": "witherable",
+        "version": "0.5",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/witherable-0.5/revision/2.cabal",
+          "hash": "sha256-pWAEMd9dKX8JjDIsf7wuzoBORK3guyAiqDjeJGBNYnU="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/witherable/witherable-0.5.tar.gz",
+          "hash": "sha256-vX0ePzUuYcL+gpgaEeqhmtiZO886QLs7gB9U53E7p3Y="
+        }
+      }
+    },
+    "git": {}
+  },
+  "invalidationHash": "5ff03d82fcc84edb4ace53e947e39eab79a6a2dcc39c47d0acb282999ea384ae"
+}

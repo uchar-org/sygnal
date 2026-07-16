@@ -1,0 +1,10 @@
+cradle:
+  cabal:
+    - path: "./src"
+      component: "lib:Sygnal"
+
+    - path: "./app/Main.hs"
+      component: "Sygnal:exe:Sygnal"
+
+    - path: "./test"
+      component: "Sygnal:test:Sygnal-test"
