@@ -91,7 +91,7 @@
 
     apps = eachSystem (system: let
       pkgs = nixpkgs.legacyPackages.${system};
-      refresh = self.packages.${system}.server.config.lock.refresh;
+      refresh = self.packages.${system}.default.config.lock.refresh;
     in {
       update-lock = {
         type = "app";
