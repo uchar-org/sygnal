@@ -9,17 +9,21 @@ maintainer:      lambdajon42@gmail.com
 category:        Network
 build-type:      Simple
 extra-doc-files: CHANGELOG.md
+
 common warnings
   ghc-options: -Wall -Wunused-imports
+
 library
-  import:           warnings
-  hs-source-dirs:   src
+  import:             warnings
+  hs-source-dirs:     src
   exposed-modules:
     API
     API.Util
     Config
-    Sygnal.Prelude
+    Notify.FCM
+    Notify.FCMAuth
     Server
+    Sygnal.Prelude
     Types
 
   build-depends:
@@ -29,13 +33,18 @@ library
     , conduit
     , conduit-combinators
     , containers
+    , crypton
+    , crypton-x509
+    , crypton-x509-store
     , esqueleto
     , filepath
     , generic-lens
     , http-api-data
+    , http-client
     , http-client-tls
     , http-media
     , http-types
+    , jose
     , lens
     , monad-logger
     , mtl
@@ -46,6 +55,7 @@ library
     , persistent-postgresql
     , resource-pool
     , safe-exceptions
+    , servant
     , servant-client
     , servant-client-core
     , servant-server
@@ -60,7 +70,7 @@ library
     , wai-extra
     , warp
 
-  default-language: GHC2024
+  default-language:   GHC2024
   default-extensions:
     BlockArguments
     DataKinds
@@ -80,7 +90,6 @@ executable Sygnal
   build-depends:
     , base
     , Sygnal
-
 
   default-language: GHC2024
 
