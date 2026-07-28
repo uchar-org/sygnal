@@ -28,6 +28,7 @@ import Crypto.JWT
   , signJWT
   , string
   )
+import Data.Aeson
 import Data.Aeson (FromJSON, ToJSON (..), (.:))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.KeyMap qualified as KeyMap
@@ -62,16 +63,19 @@ data ServiceAccount = ServiceAccount
   deriving (Generic, Show)
 
 instance FromJSON ServiceAccount where
-  parseJSON = Aeson.withObject "ServiceAccount" $ \o ->
-    ServiceAccount
-      <$> o .: "client_email"
-      <*> o .: "private_key"
-      <*> o .: "token_uri"
+  parseJSON = withObject "ServiceAccount" $ \o -> genericParseJSON defaultOptions{fieldLabelModifier = camelTo2 '_' . (drop 2)} $ Object o
+
+-- instance FromJSON ServiceAccount where
+--   parseJSON = Aeson.withObject "ServiceAccount" $ \o ->
+--     ServiceAccount
+--       <$> o .: "client_email"
+--       <*> o .: "private_key"
+--       <*> o .: "token_uri"
 
 loadServiceAccount :: FilePath -> IO ServiceAccount
 loadServiceAccount path = do
   raw <- BL.readFile path
-  either fail pure (Aeson.eitherDecode raw)
+  either (\x -> fail x) pure (Aeson.eitherDecode raw)
 
 -- ---------------------------------------------------------------------
 -- FCM claims subtype (adds the non-standard "scope" claim)

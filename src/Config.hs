@@ -12,10 +12,12 @@ import Toml qualified
 import Toml.Schema (FromValue, ToTable, ToValue)
 import Toml.Schema.Generic (GenericTomlTable (..))
 import Toml.Schema.Matcher (Result (..))
+import Data.Text (Text)
 
 type Config :: Type
 data Config = Config
   { port :: !Int
+    -- , fcmToken :: !Text
   -- , dataDir :: !FilePath
   -- , database :: !Text
   -- , databasePoolSize :: !Int
