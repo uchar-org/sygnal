@@ -76,7 +76,7 @@
         ];
 
         shellHook = ''
-          echo "Welcome to relago-server dev shell"
+          echo "Welcome to Sygnal dev shell"
           export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${pkgs.postgresql}/lib
           export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${pkgs.libzip}/lib
           export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${pkgs.bzip2}/lib

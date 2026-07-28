@@ -1,8 +1,8 @@
 module Main (main) where
 
-import MyLib qualified (someFunc)
+import Server (run)
 
 main :: IO ()
 main = do
-  putStrLn "Hello, Haskell!"
-  MyLib.someFunc
+  putStrLn "Hello, Notify!"
+  run

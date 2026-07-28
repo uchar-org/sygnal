@@ -22,7 +22,7 @@ cabal.project.local
 cabal.project.local~
 .HTF/
 
-
+config.toml
 dist
 dist-*
 cabal-dev
@@ -48,3 +48,4 @@ cabal.project.local~
 .ghc.environment.*
 
 .direnv
+result

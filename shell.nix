@@ -5,7 +5,7 @@
   ...
 }:
 pkgs.mkShell {
-  name = "relago-server-dev";
+  name = "Sygnal-dev";
 
   packages = [
     hpkgs.cabal-install

@@ -4,7 +4,7 @@
   hlib,
   ...
 }:
-pkgs.haskell.lib.overrideCabal (hpkgs.callCabal2nix "relago-server" ./. {}) (old: {
+pkgs.haskell.lib.overrideCabal (hpkgs.callCabal2nix "Sygnal" ./. {}) (old: {
   doCheck = true;
   doHaddock = false;
   enableLibraryProfiling = false;
@@ -13,7 +13,7 @@ pkgs.haskell.lib.overrideCabal (hpkgs.callCabal2nix "relago-server" ./. {}) (old
   # buildTools = (old.buildTools or []) ++ [ pkgs.makeWrapper ];
 
   # postInstall = (old.postInstall or "") + ''
-  #   wrapProgram $out/bin/relago-server \
+  #   wrapProgram $out/bin/Sygnal \
   #     --set PATH ${pkgs.lib.makeBinPath [ pkgs.gnupg pkgs.coreutils ]}
   # '';
 
