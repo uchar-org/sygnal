@@ -15,8 +15,6 @@ data PushNotification = PushNotification {notification :: Notification}
   deriving stock (Generic, Show)
   deriving anyclass (FromJSON, ToJSON)
 
-newtype PusherData = PusherData {format :: Text}
-
 data Notification = PushNotify
   { content :: Maybe Value
   , counts :: Maybe Counts
@@ -63,9 +61,9 @@ instance ToJSON Counts where
 data Device = Device
   { appId :: !Text
   , pushkey :: !Text
-  -- , data :: PusherData
-  -- , pushkeyTs :: Text
-  -- , tweaks :: Tweaks
+  , devData :: Maybe PusherData
+  , pushkeyTs :: Maybe Text
+  , tweaks :: Maybe Tweaks
   }
   deriving stock (Generic, Show)
 instance FromJSON Device where
@@ -73,5 +71,16 @@ instance FromJSON Device where
     Device
       <$> o .: "app_id"
       <*> o .: "pushkey"
+      <*> o .:? "data"
+      <*> o .:? "pushkey_ts"
+      <*> o .:? "tweaks"
 instance ToJSON Device where
   toJSON = genericToJSON defaultOptions{fieldLabelModifier = camelTo2 '_'}
+
+newtype Tweaks = Tweaks {sound :: Text}
+  deriving stock (Generic, Show)
+  deriving anyclass (FromJSON, ToJSON)
+
+newtype PusherData = PusherData {format :: Text}
+  deriving stock (Generic, Show)
+  deriving anyclass (FromJSON, ToJSON)
