@@ -24,6 +24,7 @@ library
     Notify.FCMAuth
     Server
     Sygnal.Prelude
+    Sygnal.Pushkin
     Types
 
   build-depends:

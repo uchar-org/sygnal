@@ -1,1 +1,7 @@
 port = 8080
+
+[apps."im.vector.app.android"]
+type = "gcm"
+project_id = "my-project"
+service_account_file = "/home/letrec/workspace/xinux/Sygnal/acc.json"
+inflight_request_limit = 512

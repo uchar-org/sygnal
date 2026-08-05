@@ -13,7 +13,7 @@ data NotifyRes = NotifyRes {rejected :: [Text]}
 
 data PushNotification = PushNotification {notification :: Notification}
   deriving stock (Generic, Show)
-  deriving anyclass (FromJSON, ToJSON)
+  deriving anyclass (FromJSON)
 
 data Notification = PushNotify
   { content :: Maybe Value
@@ -26,8 +26,9 @@ data Notification = PushNotify
   , roomName :: Maybe Text
   , sender :: Maybe Text
   , senderDisplayName :: Maybe Text
-  , userInTarget :: Maybe Bool
+  , userIsTarget :: Maybe Bool
   , typeNotify :: Maybe Text
+  , membership :: Maybe Text
   }
   deriving stock (Generic, Show)
 instance FromJSON Notification where
@@ -45,8 +46,9 @@ instance FromJSON Notification where
       <*> o .:? "sender_display_name"
       <*> o .:? "user_is_target"
       <*> o .:? "type"
-instance ToJSON Notification where
-  toJSON = genericToJSON defaultOptions{fieldLabelModifier = camelTo2 '_'}
+      <*> o .:? "membership"
+-- instance ToJSON Notification where
+--   toJSON = genericToJSON defaultOptions{fieldLabelModifier = camelTo2 '_'}
 
 data Counts = Counts
   { unread :: Maybe Int
@@ -54,15 +56,16 @@ data Counts = Counts
   }
   deriving stock (Generic, Show)
 instance FromJSON Counts where
-  parseJSON = withObject "counts" $ \o -> genericParseJSON defaultOptions{fieldLabelModifier = camelTo2 '_'} $ Object o
-instance ToJSON Counts where
-  toJSON = genericToJSON defaultOptions{fieldLabelModifier = camelTo2 '_'}
+  -- parseJSON = withObject "counts" $ \o -> genericParseJSON defaultOptions{fieldLabelModifier = camelTo2 '_'} $ Object o
+  parseJSON = genericParseJSON defaultOptions{fieldLabelModifier = camelTo2 '_'}
+-- instance ToJSON Counts where
+--   toJSON = genericToJSON defaultOptions{fieldLabelModifier = camelTo2 '_'}
 
 data Device = Device
   { appId :: !Text
   , pushkey :: !Text
   , devData :: Maybe PusherData
-  , pushkeyTs :: Maybe Text
+  , pushkeyTs :: Maybe Int
   , tweaks :: Maybe Tweaks
   }
   deriving stock (Generic, Show)
@@ -74,13 +77,15 @@ instance FromJSON Device where
       <*> o .:? "data"
       <*> o .:? "pushkey_ts"
       <*> o .:? "tweaks"
-instance ToJSON Device where
-  toJSON = genericToJSON defaultOptions{fieldLabelModifier = camelTo2 '_'}
+-- instance ToJSON Device where
+--   toJSON = genericToJSON defaultOptions{fieldLabelModifier = camelTo2 '_'}
 
-newtype Tweaks = Tweaks {sound :: Text}
+newtype Tweaks = Tweaks {sound :: Maybe Text}
   deriving stock (Generic, Show)
-  deriving anyclass (FromJSON, ToJSON)
+  deriving anyclass (FromJSON)
 
-newtype PusherData = PusherData {format :: Text}
+newtype PusherData = PusherData {format :: Maybe Text}
   deriving stock (Generic, Show)
-  deriving anyclass (FromJSON, ToJSON)
+  deriving anyclass (FromJSON)
+
+type AppId = Text
