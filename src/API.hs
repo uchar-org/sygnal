@@ -10,12 +10,13 @@
 module API where
 
 import API.Util (errorFormatters)
-import Data.Aeson (encodeFile)
-import Notify.FCM
 import Servant
 import Servant.Server.Generic
 import Sygnal.Prelude
+import Sygnal.Pushkin
 import Types
+
+data AppEnv = AppEnv {pushkins :: [(AppId, Pushkin)]}
 
 type API :: Type -> Type
 data API route = MkAPI
@@ -31,41 +32,36 @@ data API route = MkAPI
   }
   deriving stock (Generic)
 
-apiHandlers :: API AsServer
-apiHandlers =
+apiHandlers :: AppEnv -> API AsServer
+apiHandlers env =
   MkAPI
     { health = heal
-    , notify = notify'
+    , notify = notify' env
     }
 
 heal :: Handler Integer
 heal =
   return 1
 
-notify' :: PushNotification -> Handler NotifyRes
-notify' pn = do
-  liftIO $ print pn
-  liftIO $ encodeFile "./cn1.json" pn
+notify' :: AppEnv -> PushNotification -> Handler NotifyRes
+notify' env (PushNotification n) = do
+  rejectedPerDevice <- traverse (dispatchDevice env n) (devices n)
+  pure (NotifyRes (concat rejectedPerDevice))
 
-  let msg =
-        FcmMessage
-          { fmToken = ""
-          , fmNotification = Just (AndroidNotification "Hello" "From your own server")
-          , fmAndroid = Just (AndroidConfig "HIGH" (Just "3600s"))
-          , fmData = Nothing
-          }
-  rr <- liftIO $ sendPush "id" accessToken msg
-
-  liftIO $ print rr
-  pure (NotifyRes{rejected = []})
-
-runApi :: Application
-runApi =
+runApi :: AppEnv -> Application
+runApi env =
   serveWithContext
     (Proxy @(ToServantApi API))
     errorFormatters
-    (toServant apiHandlers)
+    (toServant (apiHandlers env))
 
-
-accessToken:: Text
-accessToken = "token"
+dispatchDevice :: AppEnv -> Notification -> Device -> Handler [Text]
+dispatchDevice env n device =
+  case lookup (appId device) (pushkins env) of
+    Nothing -> pure [pushkey device]
+    Just p -> do
+      res <- liftIO (dispatch p n device (NotificationContext "req"))
+      case res of
+        Processed pk -> pure [] -- need to return pk
+        TemporaryFailure _ -> throwError err502 -- it is equal to "error 502"?
+        InternalFailure _ -> throwError err500
