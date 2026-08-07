@@ -25,6 +25,7 @@ library
     Server
     Sygnal.Prelude
     Sygnal.Pushkin
+    Sygnal.Fcm
     Types
 
   build-depends:
