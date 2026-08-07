@@ -20,6 +20,10 @@ import Servant
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 import Toml.Schema.Matcher (Result (..))
 import Notify.FCMAuth (loadServiceAccount, getAccessToken)
+import Types (AppId)
+import Sygnal.Pushkin (Pushkin)
+import Sygnal.Fcm (makeGcmPushkin)
+import Data.Map as Map ( toList )
 
 type Options :: Type -> Type
 newtype Options w = Options
@@ -41,13 +45,20 @@ catchExceptions app req res =
         mempty
 
 -- setFcmCreds :: TVar (Maybe (AccessToken, UTCTime)) -> ServiceAccount -> IO AccessToken
-setFcmCreds :: IO ()
-setFcmCreds = do
-  sa <- loadServiceAccount "/home/rec/workspace/xinux/Sygnal/acc.json"
-  rr <- getAccessToken sa
-  print rr
-  pure ()
+-- setFcmCreds :: IO ()
+-- setFcmCreds = do
+--   sa <- loadServiceAccount "/home/rec/workspace/xinux/Sygnal/acc.json"
+--   rr <- getAccessToken sa
+--   print rr
+--   pure ()
 
+makePushkin :: AppId -> PushkinConfig -> IO Pushkin
+makePushkin appId (Gcm cfg) = makeGcmPushkin appId cfg
+
+buildPushkin :: (AppId, PushkinConfig) -> IO (AppId, Pushkin)
+buildPushkin (appId, cfg) = do
+  pushkin <- makePushkin appId cfg
+  pure (appId, pushkin)
 
 run :: IO ()
 run = do
@@ -55,10 +66,12 @@ run = do
   hSetBuffering stderr LineBuffering
   (op :: Options Unwrapped) <- unwrapRecord "Matrix push-gateway application"
   putStrLn "Application ready to start"
-  setFcmCreds
+  -- setFcmCreds
   cn <- loadConfig op.cfg
   case cn of
     Success _ c -> do
-      let settings = setPort c.port $ setHost "*" defaultSettings
-      runSettings settings (catchExceptions runApi)
+      pairs <- traverse buildPushkin (Map.toList c.apps) -- traverce = mapM? mapM restricted Monad
+      let env = AppEnv pairs
+          settings = setPort c.port $ setHost "*" defaultSettings
+      runSettings settings (catchExceptions (runApi env))
     Failure _ -> putStrLn "Failed to load config"
