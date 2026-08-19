@@ -9,7 +9,7 @@
     dream2nix.modules.dream2nix.WIP-haskell-cabal
   ];
 
-  name = "Sygnal";
+  name = "sygnal";
   version = "0.1.0.0";
 
   deps = {nixpkgs, ...}: {

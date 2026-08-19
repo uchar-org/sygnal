@@ -14,8 +14,8 @@ let
     types
     ;
 
-  package = flake.packages.${pkgs.stdenv.hostPlatform.system}.server;
-  packageName = package.pname;
+  package = flake.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  packageName = package.name;
   cfg = config.services.${packageName};
 
   service = mkIf cfg.enable {
@@ -106,7 +106,7 @@ let
   toml-config = toml.generate "config.toml" {
     port = cfg.port;
 
-    apps."${cfg.appIp}" = {
+    apps."${cfg.appId}" = {
       type = "gcm";
       project_id = cfg.projectId;
       service_account_file = cfg.accFile;
@@ -130,7 +130,7 @@ in
 
       port = mkOption {
         type = types.int;
-        default = 4242;
+        default = 8342;
         description = "Port to use for passing over proxy";
       };
 
@@ -148,7 +148,7 @@ in
 
       accFile = mkOption {
         type = types.str;
-        # default = "/var/lib/sygnal";
+        default = "/acc.json";
         description = mdDoc ''
           The path for needed informations for sygnal
         '';
