@@ -21,10 +21,6 @@ type Config :: Type
 data Config = Config
   { port :: !Int
   , apps :: !(Map AppId PushkinConfig)
-  -- , fcmToken :: !Text
-  -- , dataDir :: !FilePath
-  -- , database :: !Text
-  -- , databasePoolSize :: !Int
   }
   deriving (Eq, Generic, Show)
   deriving (FromValue) via GenericTomlTable Config

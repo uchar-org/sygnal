@@ -27,6 +27,7 @@ library
     Sygnal.Pushkin
     Sygnal.Fcm
     Types
+    State
 
   build-depends:
     , aeson

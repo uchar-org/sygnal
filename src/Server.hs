@@ -3,20 +3,14 @@
 module Server (run) where
 
 import Control.Exception (SomeException, catch)
--- import Control.Monad.Logger (runStdoutLoggingT)
--- import Data.Text qualified as T
--- import Data.Text.Encoding (encodeUtf8)
--- import Database.Persist.Postgresql (createPostgresqlPool)
 import API
 import Config
 import Sygnal.Prelude
--- import Network.HTTP.Client.TLS (newTlsManager)
 import Network.HTTP.Types (hContentType, status500)
 import Network.Wai (responseLBS)
 import Network.Wai.Handler.Warp (defaultSettings, runSettings, setHost, setPort)
 import Options.Generic
 import Servant
--- import Servant.Client (mkClientEnv, parseBaseUrl)
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 import Toml.Schema.Matcher (Result (..))
 import Notify.FCMAuth (loadServiceAccount, getAccessToken)
@@ -71,7 +65,9 @@ run = do
   case cn of
     Success _ c -> do
       pairs <- traverse buildPushkin (Map.toList c.apps) -- traverce = mapM? mapM restricted Monad
+      -- print ( "Pairs here: " <> show pairs)
       let env = AppEnv pairs
           settings = setPort c.port $ setHost "*" defaultSettings
       runSettings settings (catchExceptions (runApi env))
+    -- print ("Env here: " <> show env)
     Failure _ -> putStrLn "Failed to load config"

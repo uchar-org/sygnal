@@ -4,8 +4,8 @@
   inputs = {
     dream2nix.url = "github:lambdajon/dream2nix";
     # dream2nix.url = "path:/Users/lambdajon/expriements/dream2nix";
-
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-25.05";
+    nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
   };
 
   outputs =
@@ -13,6 +13,7 @@
       self,
       dream2nix,
       nixpkgs,
+      nixpkgs-unstable,
     }:
     let
       systems = [
@@ -20,6 +21,7 @@
         "aarch64-darwin"
       ];
       eachSystem = nixpkgs.lib.genAttrs systems;
+      pkgsUnstable = eachSystem (system: nixpkgs-unstable.legacyPackages."${system}");
     in
     {
       packages = eachSystem (system: {
@@ -40,7 +42,12 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          hp = pkgs.haskell.packages.ghc912;
+          hlib = pkgs.haskell.lib;
+          hp = pkgs.haskell.packages."ghc912".override {
+            overrides = self: super: {
+              brick = hlib.dontCheck (hlib.doJailbreak super.brick);
+            };
+          };
         in
         {
           default = pkgs.mkShell {
@@ -49,7 +56,7 @@
 
               # hpkgs.cabal-install
               hp.haskell-language-server
-              hp.fourmolu
+              pkgsUnstable.${pkgs.system}.haskell.packages."ghc912".fourmolu
               hp.hlint
               hp.implicit-hie
               hp.ghcid
@@ -62,7 +69,8 @@
               hp.bzip2-clib
               hp.postgresql-libpq
               hp.postgresql-libpq-configure
-              hp.cabal-hoogle
+              # hp.cabal-hoogle
+              pkgsUnstable.${pkgs.system}.haskell.packages."ghc912".cabal-hoogle
 
               pkgs.haskellPackages.cabal-fmt
               pkgs.pkg-config
@@ -80,7 +88,7 @@
               pkgs.statix
               pkgs.deadnix
               pkgs.treefmt
-              pkgs.nixfmt-rs
+              # pkgs.nixfmt-rs
 
             ];
 

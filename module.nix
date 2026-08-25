@@ -130,7 +130,7 @@ in
 
       port = mkOption {
         type = types.int;
-        default = 8342;
+        default = 8432;
         description = "Port to use for passing over proxy";
       };
 

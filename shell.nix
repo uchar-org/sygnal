@@ -39,6 +39,13 @@ pkgs.mkShell {
     pkgs.libpq.dev
 
     pkgs.treefmt
+    # pkgs.nixd
+    # pkgs.statix
+    # pkgs.deadnix
+    # pkgs.gnupg
+    # pkgs.libpq
+    # pkgs.bzip2.dev
+    # pkgs.nixfmt-rs
   ];
 
   shellHook = ''
