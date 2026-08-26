@@ -179,7 +179,3 @@ in
     service
   ];
 }
-
-
-
-# host - need to add in haskell code

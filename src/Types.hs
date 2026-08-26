@@ -84,7 +84,15 @@ newtype Tweaks = Tweaks {sound :: Maybe Text}
   deriving stock (Generic, Show)
   deriving anyclass (FromJSON)
 
-newtype PusherData = PusherData {format :: Maybe Text}
+data PusherData = PusherData
+  { format :: Maybe Text
+  , defaultPayload :: Maybe DefaultPayload
+  }
+  deriving stock (Generic, Show)
+instance FromJSON PusherData where
+  parseJSON = genericParseJSON defaultOptions{fieldLabelModifier = camelTo2 '_'}
+
+newtype DefaultPayload = DefaultPayload {cs :: Maybe Text}
   deriving stock (Generic, Show)
   deriving anyclass (FromJSON)
 

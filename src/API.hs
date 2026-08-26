@@ -15,8 +15,9 @@ import Servant.Server.Generic
 import Sygnal.Prelude
 import Sygnal.Pushkin
 import Types
+import State
 
--- data AppEnv = AppEnv {pushkins :: [(AppId, Pushkin)]}
+data AppEnv = AppEnv {pushkins :: [(AppId, Pushkin)]}
 
 type API :: Type -> Type
 data API route = MkAPI
@@ -32,8 +33,8 @@ data API route = MkAPI
   }
   deriving stock (Generic)
 
--- apiHandlers :: AppEnv -> API AsServer
-apiHandlers :: (AppState) => API AsServer
+apiHandlers :: AppEnv -> API AsServer
+-- apiHandlers :: (AppState) => API AsServer
 apiHandlers env =
   MkAPI
     { health = heal
@@ -44,20 +45,22 @@ heal :: Handler Integer
 heal =
   return 1
 
--- notify' :: AppEnv -> PushNotification -> Handler NotifyRes
-notify' :: (AppState) => PushNotification -> Handler NotifyRes
+notify' :: AppEnv -> PushNotification -> Handler NotifyRes
+-- notify' :: (AppState) => PushNotification -> Handler NotifyRes
 notify' env (PushNotification n) = do
   rejectedPerDevice <- traverse (dispatchDevice env n) (devices n)
   pure (NotifyRes (concat rejectedPerDevice))
 
-runApi :: (AppState) => Application
+-- runApi :: (AppState) => Application
+runApi :: AppEnv -> Application
 runApi env =
   serveWithContext
     (Proxy @(ToServantApi API))
     errorFormatters
     (toServant (apiHandlers env))
 
-dispatchDevice :: (AppState) => Notification -> Device -> Handler [Text]
+dispatchDevice :: AppEnv -> Notification -> Device -> Handler [Text]
+-- dispatchDevice :: (AppState) => Notification -> Device -> Handler [Text]
 dispatchDevice env n device =
   case lookup (appId device) (pushkins env) of
     Nothing -> pure [pushkey device]
