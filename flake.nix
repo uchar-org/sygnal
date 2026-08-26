@@ -141,6 +141,13 @@
                     { ... }:
                     {
                       services.sygnal.enable = true;
+
+                      services.sygnal.accFile = "${pkgs.writeText "acc.json" ''
+                          put your json here
+                        ''}";
+
+
+
                       system.stateVersion = "26.05";
                     }
                   )

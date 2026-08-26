@@ -49,7 +49,7 @@ let
         Group = cfg.group;
         Restart = "always";
 
-        ExecStart = "${lib.getBin package}/bin/${packageName} -c ${toml-config}";
+        ExecStart = "${lib.getBin cfg.package}/bin/Sygnal -c ${toml-config}";
         ExecReload = "${pkgs.coreutils}/bin/kill -s HUP $MAINPID";
 
         StateDirectory = cfg.user;
