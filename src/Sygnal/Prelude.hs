@@ -13,7 +13,6 @@ module Sygnal.Prelude
   , FromJSON
 
     -- * Application
-  , AppSt (..)
   , AppState
   , Config (..)
   ) where
@@ -25,9 +24,4 @@ import Data.Aeson (FromJSON, ToJSON)
 import Data.Kind (Constraint, Type)
 import Data.Text (Text)
 import GHC.Generics (Generic)
-
-data AppSt = MkAppSt
-  { config :: Config
-  }
-type AppState :: Constraint
-type AppState = (?st :: AppSt)
+import State (AppSt (..), AppState)
