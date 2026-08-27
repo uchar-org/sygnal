@@ -1,9 +1,4 @@
-{
-  pkgs,
-  hpkgs,
-  hlib,
-  ...
-}:
+{ pkgs, hpkgs, hlib, ... }:
 pkgs.mkShell {
   name = "Sygnal-dev";
 

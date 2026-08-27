@@ -1,10 +1,5 @@
-{
-  pkgs ? import <nixpkgs>,
-  hpkgs,
-  hlib,
-  ...
-}:
-pkgs.haskell.lib.overrideCabal (hpkgs.callCabal2nix "Sygnal" ./. {}) (old: {
+{ pkgs ? import <nixpkgs>, hpkgs, hlib, ... }:
+pkgs.haskell.lib.overrideCabal (hpkgs.callCabal2nix "Sygnal" ./. { }) (old: {
   doCheck = true;
   doHaddock = false;
   enableLibraryProfiling = false;

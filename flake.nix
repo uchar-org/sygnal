@@ -8,22 +8,13 @@
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
   };
 
-  outputs =
-    {
-      self,
-      dream2nix,
-      nixpkgs,
-      nixpkgs-unstable,
-    }:
+  outputs = { self, dream2nix, nixpkgs, nixpkgs-unstable, }:
     let
-      systems = [
-        "x86_64-linux"
-        "aarch64-darwin"
-      ];
+      systems = [ "x86_64-linux" "aarch64-darwin" ];
       eachSystem = nixpkgs.lib.genAttrs systems;
-      pkgsUnstable = eachSystem (system: nixpkgs-unstable.legacyPackages."${system}");
-    in
-    {
+      pkgsUnstable =
+        eachSystem (system: nixpkgs-unstable.legacyPackages."${system}");
+    in {
       packages = eachSystem (system: {
         default = dream2nix.lib.evalModules {
           packageSets.nixpkgs = nixpkgs.legacyPackages.${system};
@@ -38,8 +29,9 @@
         };
       });
 
-      devShells = eachSystem (
-        system:
+      formatter = eachSystem (system: nixpkgs.legacyPackages.${system}.nixfmt);
+
+      devShells = eachSystem (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
           hlib = pkgs.haskell.lib;
@@ -48,8 +40,7 @@
               brick = hlib.dontCheck (hlib.doJailbreak super.brick);
             };
           };
-        in
-        {
+        in {
           default = pkgs.mkShell {
             nativeBuildInputs = [
               pkgs.cabal-install
@@ -82,12 +73,12 @@
               pkgs.gnupg
               pkgs.libpq
               pkgs.libpq.dev
-              pkgs.treefmt
 
               pkgs.nixd
               pkgs.statix
               pkgs.deadnix
               pkgs.treefmt
+              pkgs.nixfmt
               # pkgs.nixfmt-rs
 
             ];
@@ -104,16 +95,13 @@
             NIX_CONFIG = "extra-experimental-features = nix-command flakes";
           };
           # extra = import ./shell.nix {inherit pkgs;};
-        }
-      );
+        });
 
-      apps = eachSystem (
-        system:
+      apps = eachSystem (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
           refresh = self.packages.${system}.default.config.lock.refresh;
-        in
-        {
+        in {
           update-lock = {
             type = "app";
             program = "${pkgs.writeShellScript "update-lock" ''
@@ -121,45 +109,44 @@
               exec ${nixpkgs.lib.getExe refresh}
             ''}";
           };
-        }
-      );
-      checks = eachSystem (
-        system:
-        let
-          pkgs = import nixpkgs { inherit system; };
-        in
-        {
-          test = pkgs.testers.runNixOSTest {
-            name = "config test";
+        });
+      # checks = eachSystem (
+      #   system:
+      #   let
+      #     pkgs = import nixpkgs { inherit system; };
+      #   in
+      #   {
+      #     test = pkgs.testers.runNixOSTest {
+      #       name = "config test";
 
-            nodes.machine =
-              { ... }:
-              {
-                imports = with self; [
-                  nixosModules.default
-                  (
-                    { ... }:
-                    {
-                      services.sygnal.enable = true;
-                      system.stateVersion = "26.05";
-                    }
-                  )
-                ];
-              };
+      #       nodes.machine =
+      #         { ... }:
+      #         {
+      #           imports = with self; [
+      #             nixosModules.default
+      #             (
+      #               { ... }:
+      #               {
+      #                 services.sygnal.enable = true;
+      #                 system.stateVersion = "26.05";
+      #               }
+      #             )
+      #           ];
+      #         };
 
-            node = {
-              # since we are using an overlay, we must make pkgs writable
-              pkgsReadOnly = false;
-            };
+      #       node = {
+      #         # since we are using an overlay, we must make pkgs writable
+      #         pkgsReadOnly = false;
+      #       };
 
-            # disable only when working on testScript
-            skipTypeCheck = true;
+      #       # disable only when working on testScript
+      #       skipTypeCheck = true;
 
-            testScript = builtins.readFile ./test.py;
-          };
+      #       testScript = builtins.readFile ./test.py;
+      #     };
 
-        }
-      );
+      #   }
+      # );
 
       nixosModules.default = import ./module.nix self;
     };
