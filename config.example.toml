@@ -1,0 +1,25 @@
+port = 8080
+
+# --- FCM (Google Cloud Messaging v1) ---
+[apps."com.example.android"]
+type = "gcm"
+project_id = "my-firebase-project"
+service_account_file = "/path/to/service-account.json"
+# inflight_request_limit = 512  # optional
+
+# --- APNs (Apple Push Notification service) ---
+[apps."com.example.ios"]
+type = "apns"
+key_file = "/path/to/apns-key.p8"
+key_id = "ABCD1234EF"
+team_id = "TEAMID1234"
+bundle_id = "com.example.ios"
+sandbox = false
+# inflight_request_limit = 512  # optional
+
+# --- Web Push ---
+[apps."com.example.web"]
+type = "webpush"
+vapid_private_key = "your-base64url-encoded-private-key"
+vapid_public_key = "your-base64url-encoded-public-key"
+# inflight_request_limit = 512  # optional

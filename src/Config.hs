@@ -8,11 +8,12 @@ module Config where
 import Data.ByteString qualified as BS
 import Data.Kind (Type)
 import Data.Map.Strict (Map)
+import Data.Maybe (fromMaybe)
 import Data.Text (Text, unpack)
 import Data.Text.Encoding (decodeUtf8)
 import GHC.Generics (Generic)
 import Toml qualified
-import Toml.Schema (FromValue (fromValue), parseTableFromValue, reqKey, optKey)
+import Toml.Schema (FromValue (fromValue), optKey, parseTableFromValue, reqKey)
 import Toml.Schema.Generic (GenericTomlTable (..))
 import Toml.Schema.Matcher (Result (..))
 import Types (AppId)
@@ -20,37 +21,75 @@ import Types (AppId)
 type Config :: Type
 data Config = Config
   { port :: !Int
-  , apps :: !(Map AppId PushkinConfig)
+  , apps :: !(Map AppId ProviderConfig)
   }
   deriving (Eq, Generic, Show)
   deriving (FromValue) via GenericTomlTable Config
--- deriving (FromValue, ToTable, ToValue) via GenericTomlTable Config
 
 data GcmConfig = GcmConfig
-  { projectId :: Text
-  , serviceAccountFile :: Text
-  , inflightLimit :: Maybe Int
+  { projectId :: !Text
+  , serviceAccountFile :: !Text
+  , inflightLimit :: !(Maybe Int)
   }
   deriving (Eq, Show)
 
-data PushkinConfig = Gcm GcmConfig
+data ApnsConfig = ApnsConfig
+  { apnsKeyFile :: !Text
+  , apnsKeyId :: !Text
+  , apnsTeamId :: !Text
+  , apnsBundleId :: !Text
+  , apnsSandbox :: !Bool
+  , apnsInflightLimit :: !(Maybe Int)
+  }
   deriving (Eq, Show)
-instance FromValue PushkinConfig where
+
+data WebPushConfig = WebPushConfig
+  { wpVapidPrivateKey :: !Text
+  , wpVapidPublicKey :: !Text
+  , wpInflightLimit :: !(Maybe Int)
+  }
+  deriving (Eq, Show)
+
+data ProviderConfig
+  = Gcm !GcmConfig
+  | Apns !ApnsConfig
+  | WebPush !WebPushConfig
+  deriving (Eq, Show)
+
+instance FromValue ProviderConfig where
   fromValue = parseTableFromValue $ do
     ty <- reqKey "type"
     case (ty :: Text) of
       "gcm" -> do
         ver <- optKey "api_version"
         case (ver :: Maybe Text) of
-          Just v | v /= "v1" -> fail ("unsupported gcm api_version: " <> unpack v <> " only v1 supported")
-          _ -> pure()
-        Gcm <$> ( GcmConfig
-                    <$> reqKey "project_id"
-                    <*> reqKey "service_account_file"
-                    <*> optKey "inflight_request_limit" )
-      other -> fail ("unknown pushkin type: " <> unpack other)
+          Just v | v /= "v1" -> fail ("unsupported gcm api_version: " <> unpack v <> ", only v1 supported")
+          _ -> pure ()
+        Gcm <$> parseGcm
+      "apns" -> Apns <$> parseApns
+      "webpush" -> WebPush <$> parseWebPush
+      other -> fail ("unknown provider type: " <> unpack other)
+   where
+    parseGcm =
+      GcmConfig
+        <$> reqKey "project_id"
+        <*> reqKey "service_account_file"
+        <*> optKey "inflight_request_limit"
+    parseApns =
+      ApnsConfig
+        <$> reqKey "key_file"
+        <*> reqKey "key_id"
+        <*> reqKey "team_id"
+        <*> reqKey "bundle_id"
+        <*> (fromMaybe False <$> optKey "sandbox")
+        <*> optKey "inflight_request_limit"
+    parseWebPush =
+      WebPushConfig
+        <$> reqKey "vapid_private_key"
+        <*> reqKey "vapid_public_key"
+        <*> optKey "inflight_request_limit"
 
 loadConfig :: FilePath -> IO (Result Toml.DecodeError Config)
 loadConfig filepath = do
-  print $ "Configuration loaded from: " <> filepath
+  putStrLn ("Configuration loaded from: " <> filepath)
   Toml.decode' . decodeUtf8 <$> BS.readFile filepath

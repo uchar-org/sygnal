@@ -12,75 +12,77 @@ module Notify.FCM
   , SendRequest (..)
   , SendResponse (..)
   , FcmApi (..)
+  , FcmSendError (..)
+  , FcmErrorCode (..)
   , sendPush
   ) where
 
 import Data.Aeson
 import Data.Text (Text)
-import Network.HTTP.Client.TLS (newTlsManager)
+import Network.HTTP.Client (Manager)
 import Servant.API
 import Servant.API.Generic
 import Servant.Client
 import Servant.Client.Generic (genericClientHoist)
 
+-- Strip the 2-char field prefix, convert to snake_case, omit Nothing fields.
+fcmOptions :: Options
+fcmOptions =
+  defaultOptions
+    { fieldLabelModifier = camelTo2 '_' . drop 2
+    , omitNothingFields = True
+    }
+
 data AndroidNotification = AndroidNotification
-  { anTitle :: Text
-  , anBody :: Text
+  { anTitle :: !Text
+  , anBody :: !Text
   }
   deriving (Generic, Show)
 
 instance ToJSON AndroidNotification where
-  toJSON n =
-    object
-      [ "title" .= anTitle n
-      , "body" .= anBody n
-      ]
+  toJSON = genericToJSON fcmOptions
 
 data AndroidConfig = AndroidConfig
-  { acPriority :: Text
+  { acPriority :: !Text
   -- ^ "NORMAL" | "HIGH"
-  , acTtl :: Maybe Text
+  , acTtl :: !(Maybe Text)
   -- ^ e.g. "3600s"
   }
   deriving (Generic, Show)
 
 instance ToJSON AndroidConfig where
-  toJSON c =
-    object
-      $ ["priority" .= acPriority c]
-        <> maybe [] (\ttl -> ["ttl" .= ttl]) (acTtl c)
+  toJSON = genericToJSON fcmOptions
 
 {- | The message object as FCM v1 expects it. `token` targets a single
 registered device; swap for `topic` or `condition` for group sends.
 -}
 data FcmMessage = FcmMessage
-  { fmToken :: Text
-  , fmNotification :: Maybe AndroidNotification
-  , fmAndroid :: Maybe AndroidConfig
-  , fmData :: Maybe [(Key, Text)]
+  { fmToken :: !Text
+  , fmNotification :: !(Maybe AndroidNotification)
+  , fmAndroid :: !(Maybe AndroidConfig)
+  , fmData :: !(Maybe Object)
   }
   deriving (Generic, Show)
 
 instance ToJSON FcmMessage where
-  toJSON m =
-    object
-      $ ["token" .= fmToken m]
-        <> maybe [] (\n -> ["notification" .= n]) (fmNotification m)
-        <> maybe [] (\a -> ["android" .= a]) (fmAndroid m)
-        <> maybe [] (\d -> ["data" .= object [k .= v | (k, v) <- d]]) (fmData m)
+  toJSON = genericToJSON fcmOptions
 
 -- | FCM v1 wraps the message in a top-level object: {"message": {...}}
 newtype SendRequest = SendRequest {srMessage :: FcmMessage}
+  deriving (Generic, Show)
 
 instance ToJSON SendRequest where
-  toJSON (SendRequest m) = object ["message" .= m]
+  toJSON = genericToJSON fcmOptions
 
 newtype SendResponse = SendResponse {respName :: Text}
   deriving (Generic, Show)
 
 instance FromJSON SendResponse where
-  parseJSON = withObject "SendResponse" $ \o ->
-    SendResponse <$> o .: "name"
+  parseJSON =
+    genericParseJSON
+      defaultOptions
+        { fieldLabelModifier = camelTo2 '_' . drop 4
+        }
 
 data FcmApi mode = FcmApi
   { send
@@ -98,29 +100,69 @@ data FcmApi mode = FcmApi
 fcmClient :: FcmApi (AsClientT ClientM)
 fcmClient = genericClientHoist id
 
--- ---------------------------------------------------------------------
--- Running it
--- ---------------------------------------------------------------------
-
 fcmBaseUrl :: BaseUrl
 fcmBaseUrl =
   BaseUrl Https "fcm.googleapis.com" 443 ""
 
-sendPush :: Text -> Text -> FcmMessage -> IO (Either ClientError SendResponse)
-sendPush projectId accessToken msg = do
-  manager <- newTlsManager
-  let env = mkClientEnv manager fcmBaseUrl
-      bearer = "Bearer " <> accessToken
-  runClientM (send fcmClient projectId bearer (SendRequest msg)) env
+-- ---------------------------------------------------------------------
+-- Error types
+-- ---------------------------------------------------------------------
+
+data FcmErrorCode
+  = FcmUnregistered
+  | FcmInvalidArgument
+  | FcmSenderIdMismatch
+  | FcmQuotaExceeded
+  | FcmUnavailable
+  | FcmInternal
+  | FcmThirdPartyAuthError
+  | FcmUnknown Text
+  deriving (Show)
+
+data FcmSendError
+  = -- | Pushkey should be rejected
+    FcmPermanent FcmErrorCode
+  | -- | Transient; caller should retry later
+    FcmTemporary FcmErrorCode
+  | -- | Connectivity or unexpected HTTP error
+    FcmNetwork ClientError
+  deriving (Show)
+
+-- Parses: {"error": {"status": "UNREGISTERED", ...}}
+newtype FcmStatusCode = FcmStatusCode Text
+
+instance FromJSON FcmStatusCode where
+  parseJSON = withObject "FcmErrorWrapper" $ \top ->
+    withObject "error" (\err -> FcmStatusCode <$> err .: "status")
+      =<< top .: "error"
+
+knownClientError :: ClientError -> FcmSendError
+knownClientError err@(FailureResponse _ resp) =
+  case decode (responseBody resp) of
+    Just (FcmStatusCode s) -> classifyStatus s
+    Nothing -> FcmNetwork err
+knownClientError err = FcmNetwork err
+
+classifyStatus :: Text -> FcmSendError
+classifyStatus = \case
+  "UNREGISTERED" -> FcmPermanent FcmUnregistered
+  "INVALID_ARGUMENT" -> FcmPermanent FcmInvalidArgument
+  "SENDER_ID_MISMATCH" -> FcmPermanent FcmSenderIdMismatch
+  "QUOTA_EXCEEDED" -> FcmTemporary FcmQuotaExceeded
+  "UNAVAILABLE" -> FcmTemporary FcmUnavailable
+  "INTERNAL" -> FcmTemporary FcmInternal
+  "THIRD_PARTY_AUTH_ERROR" -> FcmTemporary FcmThirdPartyAuthError
+  other -> FcmTemporary (FcmUnknown other)
 
 -- ---------------------------------------------------------------------
--- usage
+-- Sending
 -- ---------------------------------------------------------------------
---
--- >>> let msg = FcmMessage
---        { fmToken = "<device-registration-token>"
---        , fmNotification = Just (AndroidNotification "Hello" "From your own server")
---        , fmAndroid = Just (AndroidConfig "HIGH" (Just "3600s"))
---        , fmData = Nothing
---        }
--- >>> sendPush "your-firebase-project-id" accessToken msg
+
+sendPush :: Manager -> Text -> Text -> FcmMessage -> IO (Either FcmSendError SendResponse)
+sendPush manager projectId accessToken msg = do
+  let env = mkClientEnv manager fcmBaseUrl
+      bearer = "Bearer " <> accessToken
+  result <- runClientM (send fcmClient projectId bearer (SendRequest msg)) env
+  pure $ case result of
+    Right resp -> Right resp
+    Left err -> Left (knownClientError err)

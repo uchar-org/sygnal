@@ -2,22 +2,17 @@
 
 module Server (run) where
 
-import Control.Exception (SomeException, catch)
 import API
 import Config
-import Sygnal.Prelude
+import Control.Exception (SomeException, catch)
 import Network.HTTP.Types (hContentType, status500)
-import Network.Wai (responseLBS)
+import Network.Wai (Application, responseLBS)
 import Network.Wai.Handler.Warp (defaultSettings, runSettings, setHost, setPort)
 import Options.Generic
-import Servant
-import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
+import Provider (makeProvider)
+import Sygnal.Prelude
+import System.IO (BufferMode (..), hPutStrLn, hSetBuffering, stderr, stdout)
 import Toml.Schema.Matcher (Result (..))
-import Notify.FCMAuth (loadServiceAccount, getAccessToken)
-import Types (AppId)
-import Sygnal.Pushkin (Pushkin)
-import Sygnal.Fcm (makeGcmPushkin)
-import Data.Map as Map ( toList )
 
 type Options :: Type -> Type
 newtype Options w = Options
@@ -31,28 +26,12 @@ deriving stock instance Show (Options Unwrapped)
 catchExceptions :: Application -> Application
 catchExceptions app req res =
   app req res `catch` \(ex :: SomeException) -> do
-    print $ "Unhandled exception: " <> show ex
+    hPutStrLn stderr ("Unhandled exception: " <> show ex)
     res
       $ responseLBS
         status500
         [(hContentType, "application/json")]
-        mempty
-
--- setFcmCreds :: TVar (Maybe (AccessToken, UTCTime)) -> ServiceAccount -> IO AccessToken
--- setFcmCreds :: IO ()
--- setFcmCreds = do
---   sa <- loadServiceAccount "/home/rec/workspace/xinux/Sygnal/acc.json"
---   rr <- getAccessToken sa
---   print rr
---   pure ()
-
-makePushkin :: AppId -> PushkinConfig -> IO Pushkin
-makePushkin appId (Gcm cfg) = makeGcmPushkin appId cfg
-
-buildPushkin :: (AppId, PushkinConfig) -> IO (AppId, Pushkin)
-buildPushkin (appId, cfg) = do
-  pushkin <- makePushkin appId cfg
-  pure (appId, pushkin)
+        "{\"errcode\":\"M_UNKNOWN\",\"error\":\"Internal server error\"}"
 
 run :: IO ()
 run = do
@@ -60,14 +39,11 @@ run = do
   hSetBuffering stderr LineBuffering
   (op :: Options Unwrapped) <- unwrapRecord "Matrix push-gateway application"
   putStrLn "Application ready to start"
-  -- setFcmCreds
   cn <- loadConfig op.cfg
   case cn of
     Success _ c -> do
-      pairs <- traverse buildPushkin (Map.toList c.apps) -- traverce = mapM? mapM restricted Monad
-      -- print ( "Pairs here: " <> show pairs)
-      let env = AppEnv pairs
+      providerMap <- traverse makeProvider c.apps
+      let env = AppEnv providerMap
           settings = setPort c.port $ setHost "*" defaultSettings
       runSettings settings (catchExceptions (runApi env))
-    -- print ("Env here: " <> show env)
     Failure _ -> putStrLn "Failed to load config"

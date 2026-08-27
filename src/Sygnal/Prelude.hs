@@ -1,4 +1,5 @@
 {-# LANGUAGE NoFieldSelectors #-}
+
 {- HLINT ignore "Use newtype instead of data" -}
 
 module Sygnal.Prelude
@@ -13,7 +14,6 @@ module Sygnal.Prelude
   , FromJSON
 
     -- * Application
-  , AppState
   , Config (..)
   ) where
 
@@ -24,4 +24,3 @@ import Data.Aeson (FromJSON, ToJSON)
 import Data.Kind (Constraint, Type)
 import Data.Text (Text)
 import GHC.Generics (Generic)
-import State (AppSt (..), AppState)

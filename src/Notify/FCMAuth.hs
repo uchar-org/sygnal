@@ -6,8 +6,12 @@ module Notify.FCMAuth
   , loadServiceAccount
   , getAccessToken
   , AccessToken (..)
+  , TokenCache
+  , newTokenCache
+  , getCachedToken
   ) where
 
+import Control.Concurrent.STM (TVar, atomically, newTVarIO, readTVarIO, writeTVar)
 import Control.Lens (re, (&), (?~), (^.))
 import Crypto.JOSE.Compact (encodeCompact)
 import Crypto.JOSE.JWK (fromRSA)
@@ -29,7 +33,6 @@ import Crypto.JWT
   , string
   )
 import Data.Aeson
-import Data.Aeson (FromJSON, ToJSON (..), (.:))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString.Lazy qualified as BL
@@ -37,7 +40,7 @@ import Data.ByteString.Lazy.Char8 qualified as BLC
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
-import Data.Time.Clock (addUTCTime, getCurrentTime)
+import Data.Time.Clock (UTCTime, addUTCTime, getCurrentTime)
 import Data.X509 (PrivKey (..))
 import Data.X509.Memory (readKeyFileFromMemory)
 import GHC.Generics (Generic)
@@ -56,21 +59,14 @@ import Network.HTTP.Client.TLS (tlsManagerSettings)
 -- ---------------------------------------------------------------------
 
 data ServiceAccount = ServiceAccount
-  { saClientEmail :: Text
-  , saPrivateKey :: Text
-  , saTokenUri :: Text
+  { saClientEmail :: !Text
+  , saPrivateKey :: !Text
+  , saTokenUri :: !Text
   }
   deriving (Generic, Show)
 
 instance FromJSON ServiceAccount where
-  parseJSON = withObject "ServiceAccount" $ \o -> genericParseJSON defaultOptions{fieldLabelModifier = camelTo2 '_' . (drop 2)} $ Object o
-
--- instance FromJSON ServiceAccount where
---   parseJSON = Aeson.withObject "ServiceAccount" $ \o ->
---     ServiceAccount
---       <$> o .: "client_email"
---       <*> o .: "private_key"
---       <*> o .: "token_uri"
+  parseJSON = genericParseJSON defaultOptions{fieldLabelModifier = camelTo2 '_' . drop 2}
 
 loadServiceAccount :: FilePath -> IO ServiceAccount
 loadServiceAccount path = do
@@ -125,16 +121,13 @@ newtype AccessToken = AccessToken {unAccessToken :: Text}
   deriving (Show)
 
 data TokenResponse = TokenResponse
-  { trAccessToken :: Text
-  , trExpiresIn :: Int
+  { trAccessToken :: !Text
+  , trExpiresIn :: !Int
   }
   deriving (Generic, Show)
 
 instance FromJSON TokenResponse where
-  parseJSON = Aeson.withObject "TokenResponse" $ \o ->
-    TokenResponse
-      <$> o .: "access_token"
-      <*> o .: "expires_in"
+  parseJSON = genericParseJSON defaultOptions{fieldLabelModifier = camelTo2 '_' . drop 2}
 
 getAccessToken :: ServiceAccount -> IO AccessToken
 getAccessToken sa = do
@@ -153,17 +146,25 @@ getAccessToken sa = do
     Right tr -> pure (AccessToken (trAccessToken tr))
 
 -- ---------------------------------------------------------------------
--- Set to application state
+-- Token caching
 -- ---------------------------------------------------------------------
---
--- > setFcmCreds :: TVar (Maybe (AccessToken, UTCTime)) -> ServiceAccount -> IO AccessToken
--- > setFcmCreds cacheVar sa = do
--- >   now <- getCurrentTime
--- >   cached <- readTVarIO cacheVar
--- >   case cached of
--- >     Just (tok, ex) | ex > now -> pure tok
--- >     _ -> do
--- >       tok <- getAccessToken sa
--- >       ex <- addUTCTime 3300 <$> getCurrentTime
--- >       atomically (writeTVar cacheVar (Just (tok, ex)))
--- >       pure tok
+
+type TokenCache = TVar (Maybe (AccessToken, UTCTime))
+
+newTokenCache :: IO TokenCache
+newTokenCache = newTVarIO Nothing
+
+{- | Return a cached token if still valid (with a 5-min safety margin),
+  otherwise fetch a new one and cache it.
+-}
+getCachedToken :: TokenCache -> ServiceAccount -> IO AccessToken
+getCachedToken cacheVar sa = do
+  now <- getCurrentTime
+  cached <- readTVarIO cacheVar
+  case cached of
+    Just (tok, expiry) | expiry > now -> pure tok
+    _ -> do
+      tok <- getAccessToken sa
+      expiry <- addUTCTime 3300 <$> getCurrentTime -- cache for 55 min (token lasts 60)
+      atomically (writeTVar cacheVar (Just (tok, expiry)))
+      pure tok

@@ -1,23 +1,19 @@
-{-# LANGUAGE AllowAmbiguousTypes #-}
-{-# LANGUAGE ConstraintKinds #-}
-{-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE TypeOperators #-}
-{-# LANGUAGE UndecidableInstances #-}
-
-{- HLINT ignore "Use newtype instead of data" -}
 
 module API where
 
 import API.Util (errorFormatters)
+import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
+import Data.Text (pack)
+import Data.Unique (hashUnique, newUnique)
+import Provider (Provider, dispatch)
 import Servant
 import Servant.Server.Generic
 import Sygnal.Prelude
-import Sygnal.Pushkin
 import Types
-import State
 
-data AppEnv = AppEnv {pushkins :: [(AppId, Pushkin)]}
+newtype AppEnv = AppEnv {providers :: Map AppId Provider}
 
 type API :: Type -> Type
 data API route = MkAPI
@@ -34,39 +30,32 @@ data API route = MkAPI
   deriving stock (Generic)
 
 apiHandlers :: AppEnv -> API AsServer
--- apiHandlers :: (AppState) => API AsServer
 apiHandlers env =
   MkAPI
-    { health = heal
+    { health = pure 1
     , notify = notify' env
     }
 
-heal :: Handler Integer
-heal =
-  return 1
-
 notify' :: AppEnv -> PushNotification -> Handler NotifyRes
--- notify' :: (AppState) => PushNotification -> Handler NotifyRes
 notify' env (PushNotification n) = do
   rejectedPerDevice <- traverse (dispatchDevice env n) (devices n)
   pure (NotifyRes (concat rejectedPerDevice))
 
--- runApi :: (AppState) => Application
+dispatchDevice :: AppEnv -> Notification -> Device -> Handler [Text]
+dispatchDevice env n device =
+  case Map.lookup (appId device) (providers env) of
+    Nothing -> pure [pushkey device]
+    Just p -> do
+      reqId <- liftIO (pack . show . hashUnique <$> newUnique)
+      res <- liftIO (dispatch p n device reqId)
+      case res of
+        Processed r -> pure r
+        TemporaryFailure _ -> throwError err502
+        InternalFailure _ -> throwError err500
+
 runApi :: AppEnv -> Application
 runApi env =
   serveWithContext
     (Proxy @(ToServantApi API))
     errorFormatters
     (toServant (apiHandlers env))
-
-dispatchDevice :: AppEnv -> Notification -> Device -> Handler [Text]
--- dispatchDevice :: (AppState) => Notification -> Device -> Handler [Text]
-dispatchDevice env n device =
-  case lookup (appId device) (pushkins env) of
-    Nothing -> pure [pushkey device]
-    Just p -> do
-      res <- liftIO (dispatch p n device (NotificationContext "req"))
-      case res of
-        Processed pk -> pure [] -- need to return pk
-        TemporaryFailure _ -> throwError err502 -- it is equal to "error 502"?
-        InternalFailure _ -> throwError err500
