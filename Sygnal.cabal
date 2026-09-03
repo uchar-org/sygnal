@@ -20,6 +20,7 @@ library
     API
     API.Util
     Config
+    Notify.APNS
     Notify.FCM
     Notify.FCMAuth
     Provider
@@ -38,15 +39,19 @@ library
     , crypton
     , crypton-x509
     , crypton-x509-store
+    , crypton-x509-system
     , filepath
     , http-api-data
     , http-client
     , http-client-tls
     , http-media
     , http-types
+    , http2
     , jose
     , lens
+    , memory
     , mtl
+    , network
     , optparse-generic
     , servant
     , servant-client
@@ -55,6 +60,7 @@ library
     , stm
     , text
     , time
+    , tls
     , toml-parser
     , transformers
     , wai
