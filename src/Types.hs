@@ -67,7 +67,10 @@ instance FromJSON Device where
             s -> camelTo2 '_' s
         }
 
-newtype Tweaks = Tweaks {sound :: Maybe Text}
+data Tweaks = Tweaks
+  { sound :: !(Maybe Text)
+  , highlight :: !(Maybe Bool)
+  }
   deriving stock (Generic, Show)
   deriving anyclass (FromJSON)
 

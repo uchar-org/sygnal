@@ -139,9 +139,12 @@ buildApsPayload n tw =
         ApsDict
           { adContentAvailable = 1
           , adBadge = n.counts >>= (.unread)
-          , adSound = case n.prio of
-              Just "low" -> Nothing
-              _ -> Just (fromMaybe "default" (tw >>= (.sound)))
+          , adSound =
+              if isHighlight
+                then Just configuredSound
+                else case n.prio of
+                  Just "low" -> Nothing
+                  _ -> Just configuredSound
           , adAlert = ApsAlert <$> apsLocKey n
           }
     , apEventId = n.eventId
@@ -154,6 +157,9 @@ buildApsPayload n tw =
     , apType = n.typeNotify
     , apUserIsTarget = n.userIsTarget
     }
+ where
+  isHighlight = fromMaybe False (tw >>= (.highlight))
+  configuredSound = fromMaybe "default" (tw >>= (.sound))
 
 apsLocKey :: Notification -> Maybe Text
 apsLocKey n = case n.typeNotify of
