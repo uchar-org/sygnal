@@ -46,11 +46,7 @@ apnsDispatch st n device reqId =
             priority = notifPriority n.prio
             apsPayload = buildApsPayload n device.tweaks
             payload = encode apsPayload
-        logDebug $ logStr $ "APS payload: " <> TL.unpack (decodeUtf8 payload)
-        result <-
-          liftIO
-            $ sendApns
-              ApnsRequest
+            apnReq = ApnsRequest
                 { sandbox = st.asConfig.apnsSandbox
                 , privKey = st.asPrivKey
                 , jwtCache = st.asJwtCache
@@ -61,6 +57,12 @@ apnsDispatch st n device reqId =
                 , token = token
                 , payload = payload
                 }
+        logDebug $ logStr $ "APS payload: " <> TL.unpack (decodeUtf8 payload)
+        logDebug $ logStr $ "APS Request token : " <> token
+        result <-
+          liftIO
+            $ sendApns
+              apnReq
         case result of
           Right () -> do
             logInfo "Delivered"
