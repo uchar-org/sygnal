@@ -6,6 +6,7 @@ import Config (GcmConfig (..))
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (Object, Options (..), ToJSON (..), camelTo2, defaultOptions, encode, genericToJSON, toJSON)
 import Data.Aeson qualified as Aeson
+import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseMaybe)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text, pack, unpack)
@@ -77,6 +78,9 @@ fcmDataToObject d = case toJSON d of
   Aeson.Object o -> o
   _ -> mempty
 
+onlyStrings :: Object -> Object
+onlyStrings = KM.filter (\case Aeson.String _ -> True; _ -> False)
+
 -- ---------------------------------------------------------------------
 -- Dispatch
 -- ---------------------------------------------------------------------
@@ -87,12 +91,13 @@ fcmDispatch st n device reqId =
    in runKatipContextT ?logEnv (mempty :: LogContexts) nmsps $ do
         tok <- liftIO $ getCachedToken (fsTokenCache st) (fsServiceAccount st)
         let fcmData = buildFcmData n
+            extra = maybe mempty onlyStrings (devData device >>= defaultPayload)
             msg =
               FcmMessage
                 { fmToken = pushkey device
                 , fmNotification = Nothing
                 , fmAndroid = Just (AndroidConfig (fcmPriority (prio n)) (Just "3600s"))
-                , fmData = Just (fcmDataToObject fcmData)
+                , fmData = Just (fcmDataToObject fcmData <> extra)
                 }
         logDebug $ logStr $ "FCM data payload: " <> TL.unpack (decodeUtf8 (encode fcmData))
         result <- liftIO $ sendPush (fsManager st) (fsProjectId st) (unAccessToken tok) msg
