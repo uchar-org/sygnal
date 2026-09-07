@@ -92,6 +92,7 @@ instance ToJSON ApsAlert where
 
 data ApsDict = ApsDict
   { adContentAvailable :: !Int
+  , adMutableContent :: !Int
   , adBadge :: !(Maybe Int)
   , adSound :: !(Maybe Text)
   , adAlert :: !(Maybe ApsAlert)
@@ -102,6 +103,7 @@ instance ToJSON ApsDict where
     object
       $ catMaybes
         [ Just ("content-available" .= d.adContentAvailable)
+        , Just ("mutable-content" .= d.adMutableContent)
         , ("badge" .=) <$> d.adBadge
         , ("sound" .=) <$> d.adSound
         , ("alert" .=) <$> d.adAlert
@@ -138,6 +140,7 @@ buildApsPayload n tw =
     { apAps =
         ApsDict
           { adContentAvailable = 1
+          , adMutableContent = 1
           , adBadge = n.counts >>= (.unread)
           , adSound =
               if isHighlight
