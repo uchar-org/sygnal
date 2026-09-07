@@ -29,7 +29,8 @@
         };
       });
 
-      formatter = eachSystem (system: nixpkgs.legacyPackages.${system}.nixfmt);
+      formatter =
+        eachSystem (system: nixpkgs.legacyPackages.${system}.nixfmt-rfc-style);
 
       devShells = eachSystem (system:
         let
@@ -78,7 +79,7 @@
               pkgs.statix
               pkgs.deadnix
               pkgs.treefmt
-              pkgs.nixfmt
+              pkgs.nixfmt-rfc-style
               # pkgs.nixfmt-rs
 
             ];

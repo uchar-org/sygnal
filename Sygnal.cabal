@@ -81,7 +81,7 @@ library
     OverloadedRecordDot
     RecordWildCards
 
-executable Sygnal
+executable sygnal
   import:           warnings
   ghc-options:      -threaded -rtsopts -with-rtsopts=-N
   main-is:          Main.hs
