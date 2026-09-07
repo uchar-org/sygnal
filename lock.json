@@ -793,6 +793,18 @@
           "hash": "sha256-q5lVm/VeHY8s7kWX7jcInzq3whBUHu0cDqFnPLsDswo="
         }
       },
+      "hstnm-1.0-d88e5d88": {
+        "name": "hostname",
+        "version": "1.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/hostname-1.0/revision/0.cabal",
+          "hash": "sha256-ggO27NFMoe8S9zpHGwpqS+OtRWjYuE8rxLyeCruMQVM="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/hostname/hostname-1.0.tar.gz",
+          "hash": "sha256-ym4+nSbESiPO2eQvyvBHARx/Lhkg91OSrMZmCgHdKAw="
+        }
+      },
       "http-clnt-0.7.19-22f0dc90": {
         "name": "http-client",
         "version": "0.7.19",
@@ -913,6 +925,18 @@
           "hash": "sha256-bAXxyQxLfZN6gMdJCKx55oa5QXiy5ixmZC9oasooUgA="
         }
       },
+      "ktp-0.8.8.4-aa38ffc5": {
+        "name": "katip",
+        "version": "0.8.8.4",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/katip-0.8.8.4/revision/0.cabal",
+          "hash": "sha256-g428oXOFFswYcIvjvsDw1R+gIbAi3VXgRePpS8PuTRQ="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/katip/katip-0.8.8.4.tar.gz",
+          "hash": "sha256-TUTpbn+NO0MWJCRyHRrpqMvJRO+uqNMf6L7RXLnncqw="
+        }
+      },
       "ld-lcl-1.0.0.7-adc029ae": {
         "name": "old-locale",
         "version": "1.0.0.7",
@@ -947,6 +971,30 @@
         "src": {
           "url": "http://hackage.haskell.org/package/alex/alex-3.5.4.2.tar.gz",
           "hash": "sha256-fo1VpBxwSPh0IFmFkkKj2EjMfN0miUax4NEgBb0a9IQ="
+        }
+      },
+      "mcrlns-0.5.0.0-b53a3522": {
+        "name": "microlens",
+        "version": "0.5.0.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/microlens-0.5.0.0/revision/0.cabal",
+          "hash": "sha256-rxCuHZIsVDsux8utD5LOdFcmIRRkBLs0H6DMAW67Wdw="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/microlens/microlens-0.5.0.0.tar.gz",
+          "hash": "sha256-VxGgTpj9QvKhl6HgHLeOIwxlbBQYi3bbstggHNAAc64="
+        }
+      },
+      "mcrlns-th-0.4.3.18-33cd941b": {
+        "name": "microlens-th",
+        "version": "0.4.3.18",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/microlens-th-0.4.3.18/revision/1.cabal",
+          "hash": "sha256-yAG6mQiLQTvj6eq3tRZ+x9A0m/GmnWY7tqKMphHsrgw="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/microlens-th/microlens-th-0.4.3.18.tar.gz",
+          "hash": "sha256-ncMxHX0O4YssWFh7PuRyDlVJcZ3UZOTnQK/r5GLF6vc="
         }
       },
       "mlkm-0.2.3.0-ca052d3a": {
@@ -1429,6 +1477,18 @@
           "hash": "sha256-bf1MlZCpErerJm6Op0+ywxrvkJD+hPjhCevvHrWNt78="
         }
       },
+      "sf-xcptns-0.1.7.4-7411c22c": {
+        "name": "safe-exceptions",
+        "version": "0.1.7.4",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/safe-exceptions-0.1.7.4/revision/1.cabal",
+          "hash": "sha256-i7cmG9VL1YrPyxVL5qFh+20NMaGFKq3I6SfSrS12UdE="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/safe-exceptions/safe-exceptions-0.1.7.4.tar.gz",
+          "hash": "sha256-mheI4IGdapGLwZGC6FlO4C4N5V2CbL/bdzT+Nt4jDaU="
+        }
+      },
       "sm-1.1-f3af790a": {
         "name": "some",
         "version": "1.1",
@@ -1451,6 +1511,18 @@
         "src": {
           "url": "http://hackage.haskell.org/package/semigroupoids/semigroupoids-6.0.2.tar.gz",
           "hash": "sha256-dJjTDs6+zzOV5VCr1z4oJylmzIJq3fEtubbbOE5hglk="
+        }
+      },
+      "smgrps-0.20.1-5b76c8ce": {
+        "name": "semigroups",
+        "version": "0.20.1",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/semigroups-0.20.1/revision/0.cabal",
+          "hash": "sha256-Aiy8aD5JPZ8+8GMv0iwDpWM0lQ3RUQFxf0o6TXLk05A="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/semigroups/semigroups-0.20.1.tar.gz",
+          "hash": "sha256-VHN/0KgtDIZEIBJy/JDUKU5XPizm3dvq8b91gloe54s="
         }
       },
       "smlgn-1.4-1f12e822": {
@@ -1633,6 +1705,18 @@
           "hash": "sha256-Gl2eaJcWe1sxmcE/octWlH9uSnERguf+5H66K4fV87s="
         }
       },
+      "strng-cnv-0.2.0-ec34680a": {
+        "name": "string-conv",
+        "version": "0.2.0",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/string-conv-0.2.0/revision/0.cabal",
+          "hash": "sha256-WqohrSC+eexv7cxvRe8tNLMnl9qHFeSNgDrEZwWbczM="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/string-conv/string-conv-0.2.0.tar.gz",
+          "hash": "sha256-tP/fcdJbs4Q9sRs3p6pEuLwCvPaq8OyQxMGqz0vOz5s="
+        }
+      },
       "sy-fl-0.2.5-a627b3f8": {
         "name": "easy-file",
         "version": "0.2.5",
@@ -1715,6 +1799,18 @@
         "src": {
           "url": "http://hackage.haskell.org/package/th-compat/th-compat-0.1.7.tar.gz",
           "hash": "sha256-v+ro+tXrRzhV8ct9TRIufGFkRo+7OhdGZYfDE063FnY="
+        }
+      },
+      "thr-5.0.3-96567b58": {
+        "name": "either",
+        "version": "5.0.3",
+        "cabal": {
+          "url": "https://hackage.haskell.org/package/either-5.0.3/revision/2.cabal",
+          "hash": "sha256-9YbCC3sVgk/p+9JeFjwm+Pr3NwkTfiYfsPSl+EFLNgM="
+        },
+        "src": {
+          "url": "http://hackage.haskell.org/package/either/either-5.0.3.tar.gz",
+          "hash": "sha256-JBAlekEdGI1ZOVH+cA1divAGvRKzByg65RwLAsEC/Ak="
         }
       },
       "ths-1.2.1-fe5b9f8a": {

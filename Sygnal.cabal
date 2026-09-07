@@ -48,6 +48,7 @@ library
     , http-types
     , http2
     , jose
+    , katip
     , lens
     , memory
     , mtl
