@@ -49,6 +49,7 @@ dispatchDevice :: (?logEnv :: LogEnv) => AppEnv -> Notification -> Device -> Han
 dispatchDevice env n device = withLog "api" $ do
   reqId <- liftIO (pack . show . hashUnique <$> newUnique)
   katipAddContext (sl "app_id" (device.appId) <> sl "pushkey" (noLeakLog 8 (device.pushkey)) <> sl "req_id" reqId) $ do
+    logDebug $ logStr $ "Notification: " <> show n
     case Map.lookup (appId device) (providers env) of
       Nothing -> do
         logWarn "Unknown appId and device rejected"
