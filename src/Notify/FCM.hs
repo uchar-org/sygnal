@@ -116,6 +116,7 @@ data FcmErrorCode
   | FcmUnavailable
   | FcmInternal
   | FcmThirdPartyAuthError
+  | FcmPermissionDenied
   | FcmUnknown Text
   deriving (Show)
 
@@ -152,6 +153,7 @@ classifyStatus = \case
   "UNAVAILABLE" -> FcmTemporary FcmUnavailable
   "INTERNAL" -> FcmTemporary FcmInternal
   "THIRD_PARTY_AUTH_ERROR" -> FcmTemporary FcmThirdPartyAuthError
+  "PERMISSION_DENIED" -> FcmTemporary FcmPermissionDenied
   other -> FcmTemporary (FcmUnknown other)
 
 -- ---------------------------------------------------------------------

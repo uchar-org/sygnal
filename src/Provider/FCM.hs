@@ -96,6 +96,10 @@ fcmDispatch st n device _reqId =
       Left (FcmPermanent e) -> do
         logWarn $ logStr $ "FCM permanent error: " <> show e
         pure (Processed [pushkey device])
+      Left (FcmTemporary FcmPermissionDenied) -> do
+        logError
+          "FCM PERMISSION_DENIED — verify service account has Firebase Cloud Messaging API access, here: https://stackoverflow.com/questions/65399361/fcm-error-sender-id-mismatch-permission-denied"
+        pure (TemporaryFailure Nothing)
       Left (FcmTemporary e) -> do
         logWarn $ logStr $ "FCM temporary error: " <> show e
         pure (TemporaryFailure Nothing)
