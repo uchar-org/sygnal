@@ -1,15 +1,20 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TemplateHaskell #-}
 
 module Provider.APNS (ApnsState, makeApnsState, apnsDispatch) where
 
 import Config (ApnsConfig (..))
 import Control.Concurrent.STM (TVar, newTVarIO)
+import Control.Monad.IO.Class (liftIO)
 import Crypto.PubKey.ECC.ECDSA qualified as ECDSA
 import Data.Aeson (Options (..), ToJSON (..), camelTo2, defaultOptions, encode, genericToJSON, object, (.=))
 import Data.Maybe (catMaybes, fromMaybe, isJust)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Lazy qualified as TL
+import Data.Text.Lazy.Encoding (decodeUtf8)
 import GHC.Generics (Generic)
+import Katip
 import Notify.APNS
 import Types
 
@@ -17,10 +22,11 @@ data ApnsState = ApnsState
   { asConfig :: !ApnsConfig
   , asPrivKey :: !ECDSA.PrivateKey
   , asJwtCache :: !(TVar (Maybe ApnsJwt))
+  , asLogEnv :: !LogEnv
   }
 
-makeApnsState :: ApnsConfig -> IO ApnsState
-makeApnsState cfg = do
+makeApnsState :: LogEnv -> ApnsConfig -> IO ApnsState
+makeApnsState le cfg = do
   privKey <- loadP8Key (T.unpack cfg.apnsKeyFile)
   jwtCache <- newTVarIO Nothing
   pure
@@ -28,33 +34,52 @@ makeApnsState cfg = do
       { asConfig = cfg
       , asPrivKey = privKey
       , asJwtCache = jwtCache
+      , asLogEnv = le
       }
 
 apnsDispatch :: ApnsState -> Notification -> Device -> Text -> IO DispatchResult
-apnsDispatch st n device _reqId = do
-  let token = device.pushkey
-      priority = notifPriority n.prio
-      payload = encode (buildApsPayload n device.tweaks)
-  result <-
-    sendApns
-      ApnsRequest
-        { sandbox = st.asConfig.apnsSandbox
-        , privKey = st.asPrivKey
-        , jwtCache = st.asJwtCache
-        , keyId = st.asConfig.apnsKeyId
-        , teamId = st.asConfig.apnsTeamId
-        , topic = st.asConfig.apnsBundleId
-        , priority = priority
-        , token = token
-        , payload = payload
-        }
-  pure $ case result of
-    Right () -> Processed []
-    Left ApnsBadDeviceToken -> Processed [token]
-    Left ApnsUnregistered -> Processed [token]
-    Left ApnsRateLimit -> TemporaryFailure (Just 5)
-    Left (ApnsServerError _) -> TemporaryFailure Nothing
-    Left (ApnsNetworkError _) -> TemporaryFailure Nothing
+apnsDispatch st n device _reqId =
+  runKatipContextT (st.asLogEnv) (mempty :: LogContexts) "APNS_PROVIDER" $ do
+    let token = device.pushkey
+        priority = notifPriority n.prio
+        apsPayload = buildApsPayload n device.tweaks
+        payload = encode apsPayload
+    $(logTM) DebugS
+      $ logStr
+      $ "APS payload: " <> TL.unpack (decodeUtf8 payload)
+    result <-
+      liftIO
+        $ sendApns
+          ApnsRequest
+            { sandbox = st.asConfig.apnsSandbox
+            , privKey = st.asPrivKey
+            , jwtCache = st.asJwtCache
+            , keyId = st.asConfig.apnsKeyId
+            , teamId = st.asConfig.apnsTeamId
+            , topic = st.asConfig.apnsBundleId
+            , priority = priority
+            , token = token
+            , payload = payload
+            }
+    case result of
+      Right () -> do
+        $(logTM) InfoS "Delivered"
+        pure (Processed [])
+      Left ApnsBadDeviceToken -> do
+        $(logTM) WarningS "Bad device token — rejecting"
+        pure (Processed [token])
+      Left ApnsUnregistered -> do
+        $(logTM) WarningS "Device unregistered — rejecting"
+        pure (Processed [token])
+      Left ApnsRateLimit -> do
+        $(logTM) WarningS "Rate limited — temporary failure"
+        pure (TemporaryFailure (Just 5))
+      Left (ApnsServerError e) -> do
+        $(logTM) WarningS (logStr ("APNS server error: " <> show e))
+        pure (TemporaryFailure Nothing)
+      Left (ApnsNetworkError e) -> do
+        $(logTM) ErrorS (logStr ("APNS network error: " <> show e))
+        pure (TemporaryFailure Nothing)
 
 notifPriority :: Maybe Text -> ApnsPriority
 notifPriority (Just "low") = ApnsLow
