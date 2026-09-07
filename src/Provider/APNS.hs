@@ -3,11 +3,14 @@
 module Provider.APNS (ApnsState, makeApnsState, apnsDispatch) where
 
 import Config (ApnsConfig (..))
+import Control.Applicative ((<|>))
 import Control.Concurrent.STM (TVar, newTVarIO)
 import Control.Monad.IO.Class (liftIO)
 import Crypto.PubKey.ECC.ECDSA qualified as ECDSA
 import Data.Aeson (Options (..), ToJSON (..), camelTo2, defaultOptions, encode, genericToJSON, object, (.=))
-import Data.Maybe (catMaybes, fromMaybe, isJust)
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Types (parseMaybe)
+import Data.Maybe (catMaybes, fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Lazy qualified as TL
@@ -85,10 +88,13 @@ notifPriority _ = ApnsHigh
 -- Typed APS payload
 -- ---------------------------------------------------------------------
 
-data ApsAlert = ApsAlert {alLocKey :: !Text}
+data ApsAlert = ApsAlert
+  { alLocKey :: !Text
+  , alLocArgs :: ![Text]
+  }
 
 instance ToJSON ApsAlert where
-  toJSON a = object ["loc-key" .= a.alLocKey]
+  toJSON a = object ["loc-key" .= a.alLocKey, "loc-args" .= a.alLocArgs]
 
 data ApsDict = ApsDict
   { adContentAvailable :: !Int
@@ -141,14 +147,14 @@ buildApsPayload n tw =
         ApsDict
           { adContentAvailable = 1
           , adMutableContent = 1
-          , adBadge = n.counts >>= (.unread)
+          , adBadge = apnsBadge n.counts
           , adSound =
               if isHighlight
                 then Just configuredSound
                 else case n.prio of
                   Just "low" -> Nothing
                   _ -> Just configuredSound
-          , adAlert = ApsAlert <$> apsLocKey n
+          , adAlert = apsAlert n
           }
     , apEventId = n.eventId
     , apRoomId = n.roomId
@@ -164,12 +170,77 @@ buildApsPayload n tw =
   isHighlight = fromMaybe False (tw >>= (.highlight))
   configuredSound = fromMaybe "default" (tw >>= (.sound))
 
-apsLocKey :: Notification -> Maybe Text
-apsLocKey n = case n.typeNotify of
-  Just t
-    | t `elem` ["m.room.message", "m.room.encrypted"] ->
-        Just $ if isJust n.roomName then "MSG_FROM_USER_IN_ROOM" else "MSG_FROM_USER"
-  _ -> case n.membership of
-    Just "invite" ->
-      Just $ if isJust n.roomName then "INVITE_FROM_USER_TO_ROOM" else "INVITE_FROM_USER"
+-- FIXME redesign better for building alerts, build
+-- Current solution is corespontend to: https://github.com/matrix-org/sygnal/blob/main/sygnal/apnspushkin.py
+maxFieldLen :: Int
+maxFieldLen = 1024
+
+clip :: Text -> Text
+clip = T.take maxFieldLen
+
+senderName :: Notification -> Text
+senderName n = clip $ case (n.senderDisplayName, n.sender) of
+  (Just d, _) -> d
+  (Nothing, Just s) -> s
+  _ -> " "
+
+roomDisplay :: Notification -> Maybe Text
+roomDisplay n = clip <$> (n.roomName <|> n.roomAlias)
+
+contentTextField :: Aeson.Key -> Notification -> Maybe Text
+contentTextField key n =
+  n.content >>= parseMaybe (Aeson.withObject "content" (Aeson..: key))
+
+apnsBadge :: Maybe Counts -> Maybe Int
+apnsBadge Nothing = Nothing
+apnsBadge (Just c) = case (c.unread, c.missedCalls) of
+  (Nothing, Nothing) -> Nothing
+  (u, m) -> Just (fromMaybe 0 u + fromMaybe 0 m)
+
+apsAlert :: Notification -> Maybe ApsAlert
+apsAlert n =
+  let name = senderName n
+   in n.typeNotify >>= \case
+        t | t `elem` ["m.room.message", "m.room.encrypted"] -> Just (msgAlert n name)
+        "m.call.invite" -> Just (callAlert n name)
+        "m.room.member" -> memberAlert n name
+        _ -> Just ApsAlert{alLocKey = "MSG_FROM_USER", alLocArgs = [name]}
+
+msgAlert :: Notification -> Text -> ApsAlert
+msgAlert n name =
+  let room = roomDisplay n
+      msgtype = contentTextField "msgtype" n
+      body = clip <$> contentTextField "body" n
+      isImage = msgtype == Just "m.image"
+      (contentDisplay, actionDisplay) = case msgtype of
+        Just "m.emote" -> (Nothing, body)
+        _ -> (body, Nothing)
+   in case (room, isImage, contentDisplay, actionDisplay) of
+        (Just r, True, cd, _) -> ApsAlert "IMAGE_FROM_USER_IN_ROOM" (catMaybes [Just name, cd, Just r])
+        (Just r, _, Just c, _) -> ApsAlert "MSG_FROM_USER_IN_ROOM_WITH_CONTENT" [name, r, c]
+        (Just r, _, _, Just a) -> ApsAlert "ACTION_FROM_USER_IN_ROOM" [r, name, a]
+        (Just r, _, _, _) -> ApsAlert "MSG_FROM_USER_IN_ROOM" [name, r]
+        (Nothing, True, cd, _) -> ApsAlert "IMAGE_FROM_USER" (catMaybes [Just name, cd])
+        (Nothing, _, Just c, _) -> ApsAlert "MSG_FROM_USER_WITH_CONTENT" [name, c]
+        (Nothing, _, _, Just a) -> ApsAlert "ACTION_FROM_USER" [name, a]
+        (Nothing, _, _, _) -> ApsAlert "MSG_FROM_USER" [name]
+
+callAlert :: Notification -> Text -> ApsAlert
+callAlert n name =
+  let isVideo = fromMaybe False $ do
+        val <- n.content
+        offer <- parseMaybe (Aeson.withObject "content" (Aeson..: "offer")) val
+        sdp <- parseMaybe (Aeson.withObject "offer" (Aeson..: "sdp")) offer
+        pure (T.isInfixOf "m=video" sdp)
+   in ApsAlert (if isVideo then "VIDEO_CALL_FROM_USER" else "VOICE_CALL_FROM_USER") [name]
+
+memberAlert :: Notification -> Text -> Maybe ApsAlert
+memberAlert n name =
+  case (n.userIsTarget, n.membership) of
+    (Just True, Just "invite") ->
+      Just
+        $ maybe
+          (ApsAlert "USER_INVITE_TO_CHAT" [name])
+          (\r -> ApsAlert "USER_INVITE_TO_NAMED_ROOM" [name, r])
+          (clip <$> (n.roomName <|> n.roomAlias))
     _ -> Nothing
