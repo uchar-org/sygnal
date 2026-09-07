@@ -9,7 +9,6 @@ module Sygnal.Logger
   , logError
   ) where
 
-import Data.Text (Text)
 import Katip
 import System.IO (stdout)
 
@@ -23,14 +22,14 @@ initLogging env fmt = do
   le <- initLogEnv "sygnal" env
   registerScribe "stdout" scribe defaultScribeSettings le
 
-logDebug :: (?logEnv :: LogEnv) => Namespace -> Text -> IO ()
-logDebug ns msg = runKatipContextT ?logEnv (mempty :: LogContexts) ns $ logFM DebugS (ls msg)
+logDebug :: (KatipContext m) => LogStr -> m ()
+logDebug = logFM DebugS
 
-logInfo :: (?logEnv :: LogEnv) => Namespace -> Text -> IO ()
-logInfo ns msg = runKatipContextT ?logEnv (mempty :: LogContexts) ns $ logFM InfoS (ls msg)
+logInfo :: (KatipContext m) => LogStr -> m ()
+logInfo = logFM InfoS
 
-logWarn :: (?logEnv :: LogEnv) => Namespace -> Text -> IO ()
-logWarn ns msg = runKatipContextT ?logEnv (mempty :: LogContexts) ns $ logFM WarningS (ls msg)
+logWarn :: (KatipContext m) => LogStr -> m ()
+logWarn = logFM WarningS
 
-logError :: (?logEnv :: LogEnv) => Namespace -> Text -> IO ()
-logError ns msg = runKatipContextT ?logEnv (mempty :: LogContexts) ns $ logFM ErrorS (ls msg)
+logError :: (KatipContext m) => LogStr -> m ()
+logError = logFM ErrorS
