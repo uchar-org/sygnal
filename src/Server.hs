@@ -12,6 +12,7 @@ import Network.Wai (Application, responseLBS)
 import Network.Wai.Handler.Warp (defaultSettings, runSettings, setHost, setPort)
 import Options.Generic
 import Provider (makeProvider)
+import Sygnal.Logger (LogFormat (..), initLogging)
 import Sygnal.Prelude
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 import Toml.Schema.Matcher (Result (..))
@@ -42,7 +43,7 @@ run = do
   hSetBuffering stdout LineBuffering
   hSetBuffering stderr LineBuffering
   (op :: Options Unwrapped) <- unwrapRecord "Matrix push-gateway application"
-  bracket initLog closeScribes $ \le ->
+  bracket (initLogging "development" Stdout) closeScribes $ \le ->
     runKatipContextT le (mempty :: LogContexts) "server" $ do
       $(logTM) InfoS "Loading configuration"
       cn <- liftIO (loadConfig op.cfg)
@@ -55,8 +56,3 @@ run = do
               settings = setPort c.port $ setHost "*" defaultSettings
           liftIO $ runSettings settings (catchExceptions le (runApi env))
 
-initLog :: IO LogEnv
-initLog = do
-  scribe <- mkHandleScribe ColorIfTerminal stdout (permitItem DebugS) V2
-  le <- initLogEnv "sygnal" "development"
-  registerScribe "stdout" scribe defaultScribeSettings le

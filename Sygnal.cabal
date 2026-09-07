@@ -28,6 +28,7 @@ library
     Provider.FCM
     Provider.WebPush
     Server
+    Sygnal.Logger
     Sygnal.Prelude
     Types
 
