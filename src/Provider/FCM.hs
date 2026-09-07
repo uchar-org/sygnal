@@ -9,6 +9,7 @@ import Data.Aeson qualified as Aeson
 import Data.Aeson.Types (parseMaybe)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text, pack, unpack)
+import Data.Text qualified as T
 import Data.Text.Lazy qualified as TL
 import Data.Text.Lazy.Encoding (decodeUtf8)
 import GHC.Generics (Generic)
@@ -81,34 +82,35 @@ fcmDataToObject d = case toJSON d of
 -- ---------------------------------------------------------------------
 
 fcmDispatch :: (?logEnv :: LogEnv) => FcmState -> Notification -> Device -> Text -> IO DispatchResult
-fcmDispatch st n device _reqId =
-  runKatipContextT ?logEnv (mempty :: LogContexts) "FCM_PROVIDER" $ do
-    tok <- liftIO $ getCachedToken (fsTokenCache st) (fsServiceAccount st)
-    let fcmData = buildFcmData n
-        msg =
-          FcmMessage
-            { fmToken = pushkey device
-            , fmNotification = Nothing
-            , fmAndroid = Just (AndroidConfig (fcmPriority (prio n)) (Just "3600s"))
-            , fmData = Just (fcmDataToObject fcmData)
-            }
-    logDebug $ logStr $ "FCM data payload: " <> TL.unpack (decodeUtf8 (encode fcmData))
-    result <- liftIO $ sendPush (fsManager st) (fsProjectId st) (unAccessToken tok) msg
-    case result of
-      Right _ -> pure (Processed [])
-      Left (FcmPermanent e) -> do
-        logWarn $ logStr $ "FCM permanent error: " <> show e
-        pure (Processed [pushkey device])
-      Left (FcmTemporary FcmPermissionDenied) -> do
-        logError
-          "FCM PERMISSION_DENIED — verify service account has Firebase Cloud Messaging API access, here: https://stackoverflow.com/questions/65399361/fcm-error-sender-id-mismatch-permission-denied"
-        pure (TemporaryFailure Nothing)
-      Left (FcmTemporary e) -> do
-        logWarn $ logStr $ "FCM temporary error: " <> show e
-        pure (TemporaryFailure Nothing)
-      Left (FcmNetwork e) -> do
-        logError $ logStr $ "FCM network error: " <> show e
-        pure (TemporaryFailure Nothing)
+fcmDispatch st n device reqId =
+  let nmsps = Namespace $ [T.pack ("FCM_PROVIDER :" <> show reqId)]
+   in runKatipContextT ?logEnv (mempty :: LogContexts) nmsps $ do
+        tok <- liftIO $ getCachedToken (fsTokenCache st) (fsServiceAccount st)
+        let fcmData = buildFcmData n
+            msg =
+              FcmMessage
+                { fmToken = pushkey device
+                , fmNotification = Nothing
+                , fmAndroid = Just (AndroidConfig (fcmPriority (prio n)) (Just "3600s"))
+                , fmData = Just (fcmDataToObject fcmData)
+                }
+        logDebug $ logStr $ "FCM data payload: " <> TL.unpack (decodeUtf8 (encode fcmData))
+        result <- liftIO $ sendPush (fsManager st) (fsProjectId st) (unAccessToken tok) msg
+        case result of
+          Right _ -> pure (Processed [])
+          Left (FcmPermanent e) -> do
+            logWarn $ logStr $ "FCM permanent error: " <> show e
+            pure (Processed [pushkey device])
+          Left (FcmTemporary FcmPermissionDenied) -> do
+            logError
+              "FCM PERMISSION_DENIED — verify service account has Firebase Cloud Messaging API access, here: https://stackoverflow.com/questions/65399361/fcm-error-sender-id-mismatch-permission-denied"
+            pure (TemporaryFailure Nothing)
+          Left (FcmTemporary e) -> do
+            logWarn $ logStr $ "FCM temporary error: " <> show e
+            pure (TemporaryFailure Nothing)
+          Left (FcmNetwork e) -> do
+            logError $ logStr $ "FCM network error: " <> show e
+            pure (TemporaryFailure Nothing)
 
 fcmPriority :: Maybe Text -> Text
 fcmPriority (Just "low") = "NORMAL"

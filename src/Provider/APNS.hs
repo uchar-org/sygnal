@@ -39,46 +39,47 @@ makeApnsState cfg = do
       }
 
 apnsDispatch :: (?logEnv :: LogEnv) => ApnsState -> Notification -> Device -> Text -> IO DispatchResult
-apnsDispatch st n device _reqId =
-  runKatipContextT ?logEnv (mempty :: LogContexts) "APNS_PROVIDER" $ do
-    let token = device.pushkey
-        priority = notifPriority n.prio
-        apsPayload = buildApsPayload n device.tweaks
-        payload = encode apsPayload
-    logDebug $ logStr $ "APS payload: " <> TL.unpack (decodeUtf8 payload)
-    result <-
-      liftIO
-        $ sendApns
-          ApnsRequest
-            { sandbox = st.asConfig.apnsSandbox
-            , privKey = st.asPrivKey
-            , jwtCache = st.asJwtCache
-            , keyId = st.asConfig.apnsKeyId
-            , teamId = st.asConfig.apnsTeamId
-            , topic = st.asConfig.apnsBundleId
-            , priority = priority
-            , token = token
-            , payload = payload
-            }
-    case result of
-      Right () -> do
-        logInfo "Delivered"
-        pure (Processed [])
-      Left ApnsBadDeviceToken -> do
-        logWarn "Bad device token — rejecting"
-        pure (Processed [token])
-      Left ApnsUnregistered -> do
-        logWarn "Device unregistered — rejecting"
-        pure (Processed [token])
-      Left ApnsRateLimit -> do
-        logWarn "Rate limited — temporary failure"
-        pure (TemporaryFailure (Just 5))
-      Left (ApnsServerError e) -> do
-        logWarn $ logStr $ "APNS server error: " <> show e
-        pure (TemporaryFailure Nothing)
-      Left (ApnsNetworkError e) -> do
-        logError $ logStr $ "APNS network error: " <> show e
-        pure (TemporaryFailure Nothing)
+apnsDispatch st n device reqId =
+  let nmsps = Namespace $ [T.pack ("APNS_PROVIDER:" <> show reqId)]
+   in runKatipContextT ?logEnv (mempty :: LogContexts) nmsps $ do
+        let token = device.pushkey
+            priority = notifPriority n.prio
+            apsPayload = buildApsPayload n device.tweaks
+            payload = encode apsPayload
+        logDebug $ logStr $ "APS payload: " <> TL.unpack (decodeUtf8 payload)
+        result <-
+          liftIO
+            $ sendApns
+              ApnsRequest
+                { sandbox = st.asConfig.apnsSandbox
+                , privKey = st.asPrivKey
+                , jwtCache = st.asJwtCache
+                , keyId = st.asConfig.apnsKeyId
+                , teamId = st.asConfig.apnsTeamId
+                , topic = st.asConfig.apnsBundleId
+                , priority = priority
+                , token = token
+                , payload = payload
+                }
+        case result of
+          Right () -> do
+            logInfo "Delivered"
+            pure (Processed [])
+          Left ApnsBadDeviceToken -> do
+            logWarn "Bad device token — rejecting"
+            pure (Processed [token])
+          Left ApnsUnregistered -> do
+            logWarn "Device unregistered — rejecting"
+            pure (Processed [token])
+          Left ApnsRateLimit -> do
+            logWarn "Rate limited — temporary failure"
+            pure (TemporaryFailure (Just 5))
+          Left (ApnsServerError e) -> do
+            logWarn $ logStr $ "APNS server error: " <> show e
+            pure (TemporaryFailure Nothing)
+          Left (ApnsNetworkError e) -> do
+            logError $ logStr $ "APNS network error: " <> show e
+            pure (TemporaryFailure Nothing)
 
 notifPriority :: Maybe Text -> ApnsPriority
 notifPriority (Just "low") = ApnsLow
