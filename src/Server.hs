@@ -44,14 +44,14 @@ run = do
   (op :: Options Unwrapped) <- unwrapRecord "Matrix push-gateway application"
   bracket (initLogging "development" Stdout) closeScribes $ \le ->
     let ?logEnv = le
-    in runKatipContextT ?logEnv (mempty :: LogContexts) "server" $ do
-      logInfo "Loading configuration"
-      cn <- liftIO (loadConfig op.cfg)
-      case cn of
-        Failure _ -> logError "Failed to load config"
-        Success _ c -> do
-          providerMap <- liftIO (traverse makeProvider c.apps)
-          logInfo $ logStr $ "Starting on port " <> show c.port
-          let env = AppEnv{providers = providerMap}
-              settings = setPort c.port $ setHost "*" defaultSettings
-          liftIO $ runSettings settings (catchExceptions (runApi env))
+     in runKatipContextT ?logEnv (mempty :: LogContexts) "server" $ do
+          logInfo "Loading configuration"
+          cn <- liftIO (loadConfig op.cfg)
+          case cn of
+            Failure _ -> logError "Failed to load config"
+            Success _ c -> do
+              providerMap <- liftIO (traverse makeProvider c.apps)
+              logInfo $ logStr $ "Starting on port " <> show c.port
+              let env = AppEnv{providers = providerMap}
+                  settings = setPort c.port $ setHost "*" defaultSettings
+              liftIO $ runSettings settings (catchExceptions (runApi env))

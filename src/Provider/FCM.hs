@@ -1,5 +1,4 @@
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE TemplateHaskell #-}
 
 module Provider.FCM (FcmState, makeFcmState, fcmDispatch) where
 
@@ -17,6 +16,7 @@ import Network.HTTP.Client (Manager)
 import Network.HTTP.Client.TLS (newTlsManager)
 import Notify.FCM
 import Notify.FCMAuth (AccessToken (..), ServiceAccount, TokenCache, getCachedToken, loadServiceAccount, newTokenCache)
+import Sygnal.Logger (logDebug, logError, logWarn)
 import Types
 
 data FcmState = FcmState
@@ -24,11 +24,10 @@ data FcmState = FcmState
   , fsTokenCache :: !TokenCache
   , fsServiceAccount :: !ServiceAccount
   , fsProjectId :: !Text
-  , fsLogEnv :: !LogEnv
   }
 
-makeFcmState :: LogEnv -> GcmConfig -> IO FcmState -- FIXME: use Implicit params in feautre
-makeFcmState le cfg = do
+makeFcmState :: GcmConfig -> IO FcmState
+makeFcmState cfg = do
   sa <- loadServiceAccount (unpack (serviceAccountFile cfg))
   tc <- newTokenCache
   mgr <- newTlsManager
@@ -38,7 +37,6 @@ makeFcmState le cfg = do
       , fsTokenCache = tc
       , fsServiceAccount = sa
       , fsProjectId = projectId cfg
-      , fsLogEnv = le
       }
 
 -- ---------------------------------------------------------------------
@@ -79,9 +77,9 @@ fcmDataToObject d = case toJSON d of
 -- Dispatch
 -- ---------------------------------------------------------------------
 
-fcmDispatch :: FcmState -> Notification -> Device -> Text -> IO DispatchResult
+fcmDispatch :: (?logEnv :: LogEnv) => FcmState -> Notification -> Device -> Text -> IO DispatchResult
 fcmDispatch st n device _reqId =
-  runKatipContextT (fsLogEnv st) (mempty :: LogContexts) "FCM_PROVIDER" $ do
+  runKatipContextT ?logEnv (mempty :: LogContexts) "FCM_PROVIDER" $ do
     tok <- liftIO $ getCachedToken (fsTokenCache st) (fsServiceAccount st)
     let fcmData = buildFcmData n
         msg =
@@ -91,20 +89,18 @@ fcmDispatch st n device _reqId =
             , fmAndroid = Just (AndroidConfig (fcmPriority (prio n)) (Just "3600s"))
             , fmData = Just (fcmDataToObject fcmData)
             }
-    $(logTM) DebugS
-      $ logStr
-      $ "FCM data payload: " <> TL.unpack (decodeUtf8 (encode fcmData))
+    logDebug $ logStr $ "FCM data payload: " <> TL.unpack (decodeUtf8 (encode fcmData))
     result <- liftIO $ sendPush (fsManager st) (fsProjectId st) (unAccessToken tok) msg
     case result of
       Right _ -> pure (Processed [])
       Left (FcmPermanent e) -> do
-        $(logTM) WarningS (logStr ("FCM permanent error: " <> show e))
+        logWarn $ logStr $ "FCM permanent error: " <> show e
         pure (Processed [pushkey device])
       Left (FcmTemporary e) -> do
-        $(logTM) WarningS (logStr ("FCM temporary error: " <> show e))
+        logWarn $ logStr $ "FCM temporary error: " <> show e
         pure (TemporaryFailure Nothing)
       Left (FcmNetwork e) -> do
-        $(logTM) ErrorS (logStr ("FCM network error: " <> show e))
+        logError $ logStr $ "FCM network error: " <> show e
         pure (TemporaryFailure Nothing)
 
 fcmPriority :: Maybe Text -> Text

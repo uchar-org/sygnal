@@ -13,12 +13,12 @@ data Provider
   | ApnsProvider ApnsState
   | WebPushProvider WebPushState
 
-makeProvider :: LogEnv -> ProviderConfig -> IO Provider
-makeProvider le (Gcm cfg) = FcmProvider <$> makeFcmState le cfg
-makeProvider le (Apns cfg) = ApnsProvider <$> makeApnsState le cfg
-makeProvider _ (WebPush cfg) = WebPushProvider <$> makeWebPushState cfg
+makeProvider :: ProviderConfig -> IO Provider
+makeProvider (Gcm cfg) = FcmProvider <$> makeFcmState cfg
+makeProvider (Apns cfg) = ApnsProvider <$> makeApnsState cfg
+makeProvider (WebPush cfg) = WebPushProvider <$> makeWebPushState cfg
 
-dispatch :: Provider -> Notification -> Device -> Text -> IO DispatchResult
+dispatch :: (?logEnv :: LogEnv) => Provider -> Notification -> Device -> Text -> IO DispatchResult
 dispatch (FcmProvider st) = fcmDispatch st
 dispatch (ApnsProvider st) = apnsDispatch st
 dispatch (WebPushProvider st) = webPushDispatch st
