@@ -3,6 +3,7 @@
 module API where
 
 import API.Util (errorFormatters)
+import Data.ByteString.Char8 qualified as BC
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (pack)
@@ -64,8 +65,11 @@ dispatchDevice env n device = withLog "api" $ do
           Processed rejected -> do
             logWarn $ logStr $ "Rejected: " <> show rejected
             pure rejected
-          TemporaryFailure delay -> do
-            logWarn $ logStr $ "Temporary failure, retry-after=" <> show delay
+          TemporaryFailure (Just retryAfter) -> do
+            logWarn $ logStr $ "Temporary failure, retry-after=" <> show retryAfter
+            throwError err502{errHeaders = [("Retry-After", BC.pack (show retryAfter))]}
+          TemporaryFailure Nothing -> do
+            logWarn "Temporary failure"
             throwError err502
           InternalFailure msg -> do
             logError $ logStr $ "Internal failure: " <> msg
