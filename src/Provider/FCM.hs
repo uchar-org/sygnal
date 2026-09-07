@@ -6,6 +6,7 @@ import Config (GcmConfig (..))
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (Object, Options (..), ToJSON (..), camelTo2, defaultOptions, encode, genericToJSON, toJSON)
 import Data.Aeson qualified as Aeson
+import Data.Aeson.Types (parseMaybe)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text, pack, unpack)
 import Data.Text.Lazy qualified as TL
@@ -49,6 +50,8 @@ data FcmData = FcmData
   , fdType :: !(Maybe Text)
   , fdSender :: !(Maybe Text)
   , fdSenderDisplayName :: !(Maybe Text)
+  , fdContentMsgtype :: !(Maybe Text)
+  , fdContentBody :: !(Maybe Text)
   , fdRoomName :: !(Maybe Text)
   , fdRoomAlias :: !(Maybe Text)
   , fdMembership :: !(Maybe Text)
@@ -119,6 +122,8 @@ buildFcmData n =
     , fdType = typeNotify n
     , fdSender = sender n
     , fdSenderDisplayName = senderDisplayName n
+    , fdContentMsgtype = contentField "msgtype" n
+    , fdContentBody = contentField "body" n
     , fdRoomName = roomName n
     , fdRoomAlias = roomAlias n
     , fdMembership = membership n
@@ -129,3 +134,6 @@ buildFcmData n =
  where
   prioData "low" = "normal" :: Text
   prioData _ = "high"
+
+contentField :: Aeson.Key -> Notification -> Maybe Text
+contentField k n = content n >>= parseMaybe (Aeson.withObject "content" (Aeson..: k))
