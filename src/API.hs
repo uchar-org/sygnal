@@ -1,5 +1,4 @@
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE TemplateHaskell #-}
 
 module API where
 
@@ -12,12 +11,12 @@ import Katip
 import Provider (Provider, dispatch)
 import Servant
 import Servant.Server.Generic
+import Sygnal.Logger (logDebug, logError, logInfo, logWarn)
 import Sygnal.Prelude
 import Types
 
 data AppEnv = AppEnv
   { providers :: !(Map AppId Provider)
-  , logEnv :: !LogEnv
   }
 
 type API :: Type -> Type
@@ -34,51 +33,51 @@ data API route = MkAPI
   }
   deriving stock (Generic)
 
-apiHandlers :: AppEnv -> API AsServer
+apiHandlers :: (?logEnv :: LogEnv) => AppEnv -> API AsServer
 apiHandlers env =
   MkAPI
     { health = pure 1
     , notify = notify' env
     }
 
-notify' :: AppEnv -> PushNotification -> Handler NotifyRes
+notify' :: (?logEnv :: LogEnv) => AppEnv -> PushNotification -> Handler NotifyRes
 notify' env (PushNotification n) = do
   rejectedPerDevice <- traverse (dispatchDevice env n) (devices n)
   pure (NotifyRes (concat rejectedPerDevice))
 
-dispatchDevice :: AppEnv -> Notification -> Device -> Handler [Text]
-dispatchDevice env n device = withLog env "api" $ do
+dispatchDevice :: (?logEnv :: LogEnv) => AppEnv -> Notification -> Device -> Handler [Text]
+dispatchDevice env n device = withLog "api" $ do
   reqId <- liftIO (pack . show . hashUnique <$> newUnique)
   katipAddContext (sl "app_id" (device.appId) <> sl "pushkey" (noLeakLog 8 (device.pushkey)) <> sl "req_id" reqId) $ do
     case Map.lookup (appId device) (providers env) of
       Nothing -> do
-        $(logTM) WarningS "Unknown appId and device rejected"
+        logWarn "Unknown appId and device rejected"
         pure [pushkey device]
       Just p -> do
-        $(logTM) DebugS "Dispatching"
+        logDebug "Dispatching"
         res <- liftIO (dispatch p n device reqId)
         case res of
           Processed [] -> do
-            $(logTM) InfoS "Delivered"
+            logInfo "Delivered"
             pure []
           Processed rejected -> do
-            $(logTM) WarningS (logStr ("Rejected: " <> show rejected))
+            logWarn $ logStr $ "Rejected: " <> show rejected
             pure rejected
           TemporaryFailure delay -> do
-            $(logTM) WarningS (logStr ("Temporary failure, retry-after=" <> show delay))
+            logWarn $ logStr $ "Temporary failure, retry-after=" <> show delay
             throwError err502
           InternalFailure msg -> do
-            $(logTM) ErrorS (logStr ("Internal failure: " <> msg))
+            logError $ logStr $ "Internal failure: " <> msg
             throwError err500
 
-withLog :: AppEnv -> Namespace -> KatipContextT Handler a -> Handler a
-withLog env ns = runKatipContextT (logEnv env) (mempty :: LogContexts) ns
+withLog :: (?logEnv :: LogEnv) => Namespace -> KatipContextT Handler a -> Handler a
+withLog ns = runKatipContextT ?logEnv (mempty :: LogContexts) ns
 
 -- | logs without leaking the full token.
 noLeakLog :: Int -> Text -> Text
 noLeakLog n t = pack (take n (show t)) <> "…"
 
-runApi :: AppEnv -> Application
+runApi :: (?logEnv :: LogEnv) => AppEnv -> Application
 runApi env =
   serveWithContext
     (Proxy @(ToServantApi API))

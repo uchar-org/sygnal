@@ -1,5 +1,4 @@
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE TemplateHaskell #-}
 
 module Server (run) where
 
@@ -12,7 +11,7 @@ import Network.Wai (Application, responseLBS)
 import Network.Wai.Handler.Warp (defaultSettings, runSettings, setHost, setPort)
 import Options.Generic
 import Provider (makeProvider)
-import Sygnal.Logger (LogFormat (..), initLogging)
+import Sygnal.Logger (LogFormat (..), initLogging, logError, logInfo)
 import Sygnal.Prelude
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 import Toml.Schema.Matcher (Result (..))
@@ -26,11 +25,11 @@ newtype Options w = Options
 deriving anyclass instance ParseRecord (Options Wrapped)
 deriving stock instance Show (Options Unwrapped)
 
-catchExceptions :: LogEnv -> Application -> Application
-catchExceptions le app req res =
+catchExceptions :: (?logEnv :: LogEnv) => Application -> Application
+catchExceptions app req res =
   app req res `catch` \(ex :: SomeException) ->
-    runKatipContextT le (mempty :: LogContexts) "server" $ do
-      $(logTM) ErrorS (logStr ("Unhandled exception: " <> show ex))
+    runKatipContextT ?logEnv (mempty :: LogContexts) "server" $ do
+      logError $ logStr $ "Unhandled exception: " <> show ex
       liftIO
         $ res
         $ responseLBS
@@ -44,15 +43,15 @@ run = do
   hSetBuffering stderr LineBuffering
   (op :: Options Unwrapped) <- unwrapRecord "Matrix push-gateway application"
   bracket (initLogging "development" Stdout) closeScribes $ \le ->
-    runKatipContextT le (mempty :: LogContexts) "server" $ do
-      $(logTM) InfoS "Loading configuration"
+    let ?logEnv = le
+    in runKatipContextT ?logEnv (mempty :: LogContexts) "server" $ do
+      logInfo "Loading configuration"
       cn <- liftIO (loadConfig op.cfg)
       case cn of
-        Failure _ -> $(logTM) ErrorS "Failed to load config"
+        Failure _ -> logError "Failed to load config"
         Success _ c -> do
-          providerMap <- liftIO (traverse (makeProvider le) c.apps)
-          $(logTM) InfoS (logStr ("Starting on port " <> show c.port))
-          let env = AppEnv{providers = providerMap, logEnv = le}
+          providerMap <- liftIO (traverse makeProvider c.apps)
+          logInfo $ logStr $ "Starting on port " <> show c.port
+          let env = AppEnv{providers = providerMap}
               settings = setPort c.port $ setHost "*" defaultSettings
-          liftIO $ runSettings settings (catchExceptions le (runApi env))
-
+          liftIO $ runSettings settings (catchExceptions (runApi env))
