@@ -7,8 +7,11 @@ module Sygnal.Logger
   , logInfo
   , logWarn
   , logError
+  , noLeakLog
   ) where
 
+import Data.Text (Text)
+import Data.Text qualified as T
 import Katip
 import System.IO (stdout)
 
@@ -33,3 +36,9 @@ logWarn = logFM WarningS
 
 logError :: (KatipContext m) => LogStr -> m ()
 logError = logFM ErrorS
+
+{- | Show only the first n characters of a value to aid correlation without
+exposing the full content in logs.
+-}
+noLeakLog :: Int -> Text -> Text
+noLeakLog n t = T.take n t <> "…"

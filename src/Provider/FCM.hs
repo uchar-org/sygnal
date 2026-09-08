@@ -11,8 +11,6 @@ import Data.Aeson.Types (parseMaybe)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text, pack, unpack)
 import Data.Text qualified as T
-import Data.Text.Lazy qualified as TL
-import Data.Text.Lazy.Encoding (decodeUtf8)
 import GHC.Generics (Generic)
 import Katip
 import Network.HTTP.Client (Manager)
@@ -99,7 +97,6 @@ fcmDispatch st n device reqId =
                 , fmAndroid = Just (AndroidConfig (fcmPriority (prio n)) (Just "3600s"))
                 , fmData = Just (fcmDataToObject fcmData <> extra)
                 }
-        logDebug $ logStr $ "FCM data payload: " <> TL.unpack (decodeUtf8 (encode fcmData))
         result <- liftIO $ sendPush (fsManager st) (fsProjectId st) (unAccessToken tok) msg
         case result of
           Right _ -> pure (Processed [])

@@ -17,12 +17,10 @@ import Data.Maybe (catMaybes, fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
-import Data.Text.Lazy qualified as TL
-import Data.Text.Lazy.Encoding qualified as TLE
 import GHC.Generics (Generic)
 import Katip
 import Notify.APNS
-import Sygnal.Logger (logDebug, logError, logInfo, logWarn)
+import Sygnal.Logger (logDebug, logError, logInfo, logWarn, noLeakLog)
 import Types
 
 data ApnsState = ApnsState
@@ -48,7 +46,7 @@ apnsDispatch st n device reqId =
    in runKatipContextT ?logEnv (mempty :: LogContexts) nmsps $ do
         let token = normalizeToken device.pushkey
             priority = notifPriority n.prio
-            apsPayload = buildApsPayload n device.tweaks
+            apsPayload = buildApsPayload st.asConfig.apnsSendBadgeCounts n device.tweaks
             payload = encode apsPayload
             apnReq =
               ApnsRequest
@@ -62,9 +60,7 @@ apnsDispatch st n device reqId =
                 , token = token
                 , payload = payload
                 }
-        logDebug $ logStr $ "APS payload: " <> TL.unpack (TLE.decodeUtf8 payload)
-        logDebug $ logStr $ "APS token (raw): " <> T.unpack device.pushkey
-        logDebug $ logStr $ "APS token (normalized): " <> T.unpack token
+        logDebug $ logStr $ "APS token: " <> T.unpack (noLeakLog 8 token)
         logDebug $ logStr $ "APS sandbox: " <> show st.asConfig.apnsSandbox
         logDebug $ logStr $ "APS topic: " <> T.unpack st.asConfig.apnsBundleId
         result <-
@@ -155,14 +151,14 @@ apsOptions =
 instance ToJSON ApsPayload where
   toJSON = genericToJSON apsOptions
 
-buildApsPayload :: Notification -> Maybe Tweaks -> ApsPayload
-buildApsPayload n tw =
+buildApsPayload :: Bool -> Notification -> Maybe Tweaks -> ApsPayload
+buildApsPayload sendBadgeCounts n tw =
   ApsPayload
     { apAps =
         ApsDict
           { adContentAvailable = 1
           , adMutableContent = 1
-          , adBadge = apnsBadge n.counts
+          , adBadge = if sendBadgeCounts then apnsBadge n.counts else Nothing
           , adSound =
               if isHighlight
                 then Just configuredSound

@@ -12,7 +12,7 @@ import Katip
 import Provider (Provider, dispatch)
 import Servant
 import Servant.Server.Generic
-import Sygnal.Logger (logDebug, logError, logInfo, logWarn)
+import Sygnal.Logger (logDebug, logError, logInfo, logWarn, noLeakLog)
 import Sygnal.Prelude
 import Types
 
@@ -50,7 +50,6 @@ dispatchDevice :: (?logEnv :: LogEnv) => AppEnv -> Notification -> Device -> Han
 dispatchDevice env n device = withLog "api" $ do
   reqId <- liftIO (pack . show . hashUnique <$> newUnique)
   katipAddContext (sl "app_id" (device.appId) <> sl "pushkey" (noLeakLog 8 (device.pushkey)) <> sl "req_id" reqId) $ do
-    logDebug $ logStr $ "Notification: " <> show n
     case Map.lookup (appId device) (providers env) of
       Nothing -> do
         logWarn "Unknown appId and device rejected"
@@ -63,7 +62,7 @@ dispatchDevice env n device = withLog "api" $ do
             logInfo "Delivered"
             pure []
           Processed rejected -> do
-            logWarn $ logStr $ "Rejected: " <> show rejected
+            logWarn $ logStr $ "Rejected: " <> show (map (noLeakLog 8) rejected)
             pure rejected
           TemporaryFailure (Just retryAfter) -> do
             logWarn $ logStr $ "Temporary failure, retry-after=" <> show retryAfter
@@ -77,10 +76,6 @@ dispatchDevice env n device = withLog "api" $ do
 
 withLog :: (?logEnv :: LogEnv) => Namespace -> KatipContextT Handler a -> Handler a
 withLog ns = runKatipContextT ?logEnv (mempty :: LogContexts) ns
-
--- | logs without leaking the full token.
-noLeakLog :: Int -> Text -> Text
-noLeakLog n t = pack (take n (show t)) <> "…"
 
 runApi :: (?logEnv :: LogEnv) => AppEnv -> Application
 runApi env =
