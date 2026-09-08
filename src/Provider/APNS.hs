@@ -213,11 +213,14 @@ apnsBadge (Just c) = case (c.unread, c.missedCalls) of
 apsAlert :: Notification -> Maybe ApsAlert
 apsAlert n =
   let name = senderName n
-   in n.typeNotify >>= \case
-        t | t `elem` ["m.room.message", "m.room.encrypted"] -> Just (msgAlert n name)
-        "m.call.invite" -> Just (callAlert n name)
-        "m.room.member" -> memberAlert n name
-        _ -> Just ApsAlert{alLocKey = "MSG_FROM_USER", alLocArgs = [name]}
+      aa = ApsAlert{alLocKey = "MSG_FROM_USER", alLocArgs = [name]}
+   in case n.typeNotify of
+        Nothing -> Just aa
+        Just t
+          | t `elem` ["m.room.message", "m.room.encrypted"] -> Just (msgAlert n name)
+          | t == "m.call.invite" -> Just (callAlert n name)
+          | t == "m.room.member" -> memberAlert n name
+          | otherwise -> Just aa
 
 msgAlert :: Notification -> Text -> ApsAlert
 msgAlert n name =
