@@ -12,6 +12,7 @@ import Data.Aeson qualified as Aeson
 import Data.Aeson.Types (parseMaybe)
 import Data.ByteArray.Encoding (Base (..), convertFromBase, convertToBase)
 import Data.ByteString (ByteString)
+import Data.ByteString.Lazy qualified as BL
 import Data.Char (isHexDigit)
 import Data.Maybe (catMaybes, fromMaybe)
 import Data.Text (Text)
@@ -63,6 +64,7 @@ apnsDispatch st n device reqId =
         logDebug $ logStr $ "APS token: " <> T.unpack (noLeakLog 8 token)
         logDebug $ logStr $ "APS sandbox: " <> show st.asConfig.apnsSandbox
         logDebug $ logStr $ "APS topic: " <> T.unpack st.asConfig.apnsBundleId
+        logDebug $ logStr $ "APS payload: " <> T.unpack (TE.decodeUtf8 (BL.toStrict payload))
         result <-
           liftIO
             $ sendApns
