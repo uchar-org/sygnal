@@ -5,13 +5,15 @@ module Server (run) where
 import API
 import Config
 import Control.Exception (SomeException, bracket, catch)
+import Data.ByteString qualified as BS
+import Data.IORef (atomicModifyIORef, newIORef)
 import Katip
 import Network.HTTP.Types (hContentType, status500)
-import Network.Wai (Application, responseLBS)
+import Network.Wai (Application, Middleware, getRequestBodyChunk, rawPathInfo, responseLBS, setRequestBodyChunks)
 import Network.Wai.Handler.Warp (defaultSettings, runSettings, setHost, setPort)
 import Options.Generic
 import Provider (makeProvider)
-import Sygnal.Logger (LogFormat (..), initLogging, logError, logInfo)
+import Sygnal.Logger (LogFormat (..), initLogging, logDebug, logError, logInfo)
 import Sygnal.Prelude
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 import Toml.Schema.Matcher (Result (..))
@@ -24,6 +26,24 @@ newtype Options w = Options
 
 deriving anyclass instance ParseRecord (Options Wrapped)
 deriving stock instance Show (Options Unwrapped)
+
+rawNotifyLogger :: (?logEnv :: LogEnv) => Middleware
+rawNotifyLogger app req respond
+  | rawPathInfo req == "/_matrix/push/v1/notify" = do
+      body <- readFullBody
+      runKatipContextT ?logEnv (mempty :: LogContexts) "RAW_REQUEST /_matrix/push/v1/notify: "
+        $ logDebug
+        $ logStr
+        $ "RAW_NOTIFY_DATA: " <> show body
+      ref <- newIORef body
+      let req' = setRequestBodyChunks (atomicModifyIORef ref (\b -> (BS.empty, b))) req
+      app req' respond
+  | otherwise = app req respond
+ where
+  readFullBody = go mempty
+  go !acc = do
+    chunk <- getRequestBodyChunk req
+    if BS.null chunk then pure acc else go (acc <> chunk)
 
 catchExceptions :: (?logEnv :: LogEnv) => Application -> Application
 catchExceptions app req res =
@@ -55,4 +75,4 @@ run = do
               logInfo $ logStr $ "Starting on port " <> show c.port
               let env = AppEnv{providers = providerMap}
                   settings = setPort c.port $ setHost "*" defaultSettings
-              liftIO $ runSettings settings (catchExceptions (runApi env))
+              liftIO $ runSettings settings (catchExceptions (rawNotifyLogger (runApi env)))
