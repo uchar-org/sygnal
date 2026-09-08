@@ -10,11 +10,15 @@ import Crypto.PubKey.ECC.ECDSA qualified as ECDSA
 import Data.Aeson (Options (..), ToJSON (..), camelTo2, defaultOptions, encode, genericToJSON, object, (.=))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Types (parseMaybe)
+import Data.ByteArray.Encoding (Base (..), convertFromBase, convertToBase)
+import Data.ByteString (ByteString)
+import Data.Char (isHexDigit)
 import Data.Maybe (catMaybes, fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import Data.Text.Lazy qualified as TL
-import Data.Text.Lazy.Encoding (decodeUtf8)
+import Data.Text.Lazy.Encoding qualified as TLE
 import GHC.Generics (Generic)
 import Katip
 import Notify.APNS
@@ -42,11 +46,12 @@ apnsDispatch :: (?logEnv :: LogEnv) => ApnsState -> Notification -> Device -> Te
 apnsDispatch st n device reqId =
   let nmsps = Namespace $ [T.pack ("APNS_PROVIDER:" <> show reqId)]
    in runKatipContextT ?logEnv (mempty :: LogContexts) nmsps $ do
-        let token = device.pushkey
+        let token = normalizeToken device.pushkey
             priority = notifPriority n.prio
             apsPayload = buildApsPayload n device.tweaks
             payload = encode apsPayload
-            apnReq = ApnsRequest
+            apnReq =
+              ApnsRequest
                 { sandbox = st.asConfig.apnsSandbox
                 , privKey = st.asPrivKey
                 , jwtCache = st.asJwtCache
@@ -57,8 +62,11 @@ apnsDispatch st n device reqId =
                 , token = token
                 , payload = payload
                 }
-        logDebug $ logStr $ "APS payload: " <> TL.unpack (decodeUtf8 payload)
-        logDebug $ logStr $ "APS Request token : " <> token
+        logDebug $ logStr $ "APS payload: " <> TL.unpack (TLE.decodeUtf8 payload)
+        logDebug $ logStr $ "APS token (raw): " <> T.unpack device.pushkey
+        logDebug $ logStr $ "APS token (normalized): " <> T.unpack token
+        logDebug $ logStr $ "APS sandbox: " <> show st.asConfig.apnsSandbox
+        logDebug $ logStr $ "APS topic: " <> T.unpack st.asConfig.apnsBundleId
         result <-
           liftIO
             $ sendApns
@@ -87,9 +95,13 @@ notifPriority :: Maybe Text -> ApnsPriority
 notifPriority (Just "low") = ApnsLow
 notifPriority _ = ApnsHigh
 
--- ---------------------------------------------------------------------
--- Typed APS payload
--- ---------------------------------------------------------------------
+normalizeToken :: Text -> Text
+normalizeToken t
+  | T.length t == 64 && T.all isHexDigit t = T.toLower t
+  | otherwise =
+      case convertFromBase Base64 (TE.encodeUtf8 t) of
+        Right (bytes :: ByteString) -> TE.decodeUtf8 (convertToBase Base16 (bytes)) -- found easy way: https://hackage.haskell.org/package/memory-0.18.0/docs/Data-ByteArray-Encoding.html#t:Base
+        Left _ -> t
 
 data ApsAlert = ApsAlert
   { alLocKey :: !Text
