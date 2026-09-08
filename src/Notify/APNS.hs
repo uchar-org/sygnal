@@ -72,7 +72,7 @@ data ApnsRequest = ApnsRequest
   , priority :: !ApnsPriority
   , token :: !Text
   , payload :: !BL.ByteString
-  } 
+  }
 
 -- ---------------------------------------------------------------------
 -- Key loading

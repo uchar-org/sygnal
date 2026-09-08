@@ -50,7 +50,7 @@ run = do
           case cn of
             Failure _ -> logError "Failed to load config"
             Success _ c -> do
-              logInfo $  logStr $ "Applicatio configuration" <> show c
+              logInfo $ logStr $ "Applicatio configuration" <> show c
               providerMap <- liftIO (traverse makeProvider c.apps)
               logInfo $ logStr $ "Starting on port " <> show c.port
               let env = AppEnv{providers = providerMap}
