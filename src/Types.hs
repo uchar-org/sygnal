@@ -5,7 +5,6 @@ module Types where
 import Data.Aeson
 import Data.Text
 import GHC.Generics
-import Debug.Trace
 
 data NotifyRes = NotifyRes {rejected :: ![Text]}
   deriving stock (Generic, Show)
@@ -33,13 +32,13 @@ data Notification = PushNotify
   deriving stock (Generic, Show)
 
 instance FromJSON Notification where
-  parseJSON v =
+  parseJSON =
     genericParseJSON
-      (defaultOptions
+      defaultOptions
         { fieldLabelModifier = \case
             "typeNotify" -> "type"
             s -> camelTo2 '_' s
-        }) (trace "RAW_NOTIFY_DATA" v)
+        }
 
 data Counts = Counts
   { unread :: !(Maybe Int)
