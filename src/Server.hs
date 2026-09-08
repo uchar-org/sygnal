@@ -11,7 +11,7 @@ import Network.Wai (Application, responseLBS)
 import Network.Wai.Handler.Warp (defaultSettings, runSettings, setHost, setPort)
 import Options.Generic
 import Provider (makeProvider)
-import Sygnal.Logger (LogFormat (..), initLogging, logError, logInfo, logDebug)
+import Sygnal.Logger (LogFormat (..), initLogging, logError, logInfo)
 import Sygnal.Prelude
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 import Toml.Schema.Matcher (Result (..))
@@ -50,7 +50,7 @@ run = do
           case cn of
             Failure _ -> logError "Failed to load config"
             Success _ c -> do
-              logDebug $  logStr $ "Loading configuration" <> show c
+              logInfo $  logStr $ "Applicatio configuration" <> show c
               providerMap <- liftIO (traverse makeProvider c.apps)
               logInfo $ logStr $ "Starting on port " <> show c.port
               let env = AppEnv{providers = providerMap}
