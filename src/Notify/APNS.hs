@@ -72,6 +72,7 @@ data ApnsRequest = ApnsRequest
   , priority :: !ApnsPriority
   , token :: !Text
   , payload :: !BL.ByteString
+  , collapseKey :: !(Maybe Text) -- collapse_key https://github.com/Fatal1ty/aioapns/blob/master/aioapns/common.py#L27
   }
 
 -- ---------------------------------------------------------------------
@@ -142,6 +143,9 @@ sendApns req = do
       (prioHdr, pushType) = case req.priority of
         ApnsHigh -> ("10" :: ByteString, "alert" :: ByteString)
         ApnsLow -> ("5", "background")
+      collapseHdr = case req.collapseKey of
+        Just cid -> [("apns-collapse-id", encodeUtf8 cid)]
+        Nothing -> []
       hdrs =
         [ ("authorization", "bearer " <> encodeUtf8 tok)
         , ("apns-topic", encodeUtf8 req.topic)
@@ -149,6 +153,7 @@ sendApns req = do
         , ("apns-push-type", pushType)
         , ("content-type", "application/json")
         ]
+          <> collapseHdr
       httpReq = requestBuilder methodPost path hdrs (Builder.lazyByteString req.payload)
   result <- E.try $ withApnsConn host $ \sendRequest _aux ->
     sendRequest httpReq classifyResponse

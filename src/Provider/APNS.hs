@@ -76,6 +76,7 @@ apnsDispatch st n device reqId =
                 , priority = priority
                 , token = token
                 , payload = payload
+                , collapseKey = n.roomId <|> n.eventId
                 }
         logDebug $ logStr $ "APS token: " <> T.unpack (noLeakLog 8 token)
         logDebug $ logStr $ "APS sandbox: " <> show st.asConfig.apnsSandbox
