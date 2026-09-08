@@ -7,8 +7,23 @@ import Control.Applicative ((<|>))
 import Control.Concurrent.STM (TVar, newTVarIO)
 import Control.Monad.IO.Class (liftIO)
 import Crypto.PubKey.ECC.ECDSA qualified as ECDSA
-import Data.Aeson (Options (..), ToJSON (..), camelTo2, defaultOptions, encode, genericToJSON, object, (.=))
+import Data.Aeson
+  ( Object
+  , Options (..)
+  , ToJSON (..)
+  , camelTo2
+  , defaultOptions
+  , encode
+  , genericToJSON
+  , object
+  , withObject
+  , (.!=)
+  , (.:)
+  , (.:?)
+  , (.=)
+  )
 import Data.Aeson qualified as Aeson
+import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseMaybe)
 import Data.ByteArray.Encoding (Base (..), convertFromBase, convertToBase)
 import Data.ByteString (ByteString)
@@ -47,8 +62,9 @@ apnsDispatch st n device reqId =
    in runKatipContextT ?logEnv (mempty :: LogContexts) nmsps $ do
         let token = normalizeToken device.pushkey
             priority = notifPriority n.prio
-            apsPayload = buildApsPayload st.asConfig.apnsSendBadgeCounts n device.tweaks
-            payload = encode apsPayload
+            devDp = device.devData >>= defaultPayload
+            apsPayload = buildApsPayload st.asConfig.apnsSendBadgeCounts n device.tweaks devDp
+            payload = encode (mergeRootFields devDp (toJSON apsPayload))
             apnReq =
               ApnsRequest
                 { sandbox = st.asConfig.apnsSandbox
@@ -98,8 +114,25 @@ normalizeToken t
   | T.length t == 64 && T.all isHexDigit t = T.toLower t
   | otherwise =
       case convertFromBase Base64 (TE.encodeUtf8 t) of
-        Right (bytes :: ByteString) -> TE.decodeUtf8 (convertToBase Base16 (bytes)) -- found easy way: https://hackage.haskell.org/package/memory-0.18.0/docs/Data-ByteArray-Encoding.html#t:Base
+        Right bytes -> TE.decodeUtf8 (convertToBase Base16 (bytes :: ByteString))
         Left _ -> t
+
+-- client specific fields like pusher_notification_client_identifier.
+mergeRootFields :: Maybe Object -> Aeson.Value -> Aeson.Value
+mergeRootFields Nothing v = v
+mergeRootFields (Just dp) (Aeson.Object obj) =
+  Aeson.Object (obj <> KM.delete "aps" dp)
+mergeRootFields _ v = v
+
+defaultAlert :: Maybe Object -> Maybe ApsAlert
+defaultAlert dp = dp >>= parseMaybe parseAl . Aeson.Object
+ where
+  parseAl = withObject "default_payload" $ \o -> do
+    aps <- o .: "aps"
+    alert <- aps .: "alert"
+    locKey <- alert .: "loc-key"
+    locArgs <- alert .:? "loc-args" .!= []
+    pure ApsAlert{alLocKey = locKey, alLocArgs = locArgs}
 
 data ApsAlert = ApsAlert
   { alLocKey :: !Text
@@ -153,8 +186,8 @@ apsOptions =
 instance ToJSON ApsPayload where
   toJSON = genericToJSON apsOptions
 
-buildApsPayload :: Bool -> Notification -> Maybe Tweaks -> ApsPayload
-buildApsPayload sendBadgeCounts n tw =
+buildApsPayload :: Bool -> Notification -> Maybe Tweaks -> Maybe Object -> ApsPayload
+buildApsPayload sendBadgeCounts n tw dp =
   ApsPayload
     { apAps =
         ApsDict
@@ -167,7 +200,7 @@ buildApsPayload sendBadgeCounts n tw =
                 else case n.prio of
                   Just "low" -> Nothing
                   _ -> Just configuredSound
-          , adAlert = apsAlert n
+          , adAlert = apsAlert n <|> defaultAlert dp <|> Just ApsAlert{alLocKey = "MSG_FROM_USER", alLocArgs = [senderName n]}
           }
     , apEventId = n.eventId
     , apRoomId = n.roomId
@@ -213,14 +246,13 @@ apnsBadge (Just c) = case (c.unread, c.missedCalls) of
 apsAlert :: Notification -> Maybe ApsAlert
 apsAlert n =
   let name = senderName n
-      aa = ApsAlert{alLocKey = "MSG_FROM_USER", alLocArgs = [name]}
    in case n.typeNotify of
-        Nothing -> Just aa
+        Nothing -> Nothing
         Just t
           | t `elem` ["m.room.message", "m.room.encrypted"] -> Just (msgAlert n name)
           | t == "m.call.invite" -> Just (callAlert n name)
           | t == "m.room.member" -> memberAlert n name
-          | otherwise -> Just aa
+          | otherwise -> Just ApsAlert{alLocKey = "MSG_FROM_USER", alLocArgs = [name]}
 
 msgAlert :: Notification -> Text -> ApsAlert
 msgAlert n name =
