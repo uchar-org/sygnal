@@ -50,6 +50,7 @@ dispatchDevice :: (?logEnv :: LogEnv) => AppEnv -> Notification -> Device -> Han
 dispatchDevice env n device = withLog "api" $ do
   reqId <- liftIO (pack . show . hashUnique <$> newUnique)
   katipAddContext (sl "app_id" (device.appId) <> sl "pushkey" (noLeakLog 8 (device.pushkey)) <> sl "req_id" reqId) $ do
+    logDebug $ logStr $ "CONTENT_Notification: " <> show n{devices = maskPushkey <$> (n.devices)}
     case Map.lookup (appId device) (providers env) of
       Nothing -> do
         logWarn "Unknown appId and device rejected"
@@ -73,6 +74,9 @@ dispatchDevice env n device = withLog "api" $ do
           InternalFailure msg -> do
             logError $ logStr $ "Internal failure: " <> msg
             throwError err500
+
+maskPushkey :: Device -> Device
+maskPushkey d = d{pushkey = noLeakLog 8 d.pushkey}
 
 withLog :: (?logEnv :: LogEnv) => Namespace -> KatipContextT Handler a -> Handler a
 withLog ns = runKatipContextT ?logEnv (mempty :: LogContexts) ns
