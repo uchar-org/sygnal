@@ -1,5 +1,10 @@
 flake:
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.services.sygnal;
   formatter = pkgs.formats.toml { };
@@ -7,14 +12,16 @@ let
   # Cleanup attrset value from null values.
   # This was done to let nix type check fields at the
   # same time be able to render without optional fields.
-  optionals = v:
+  optionals =
+    v:
     if lib.isAttrs v && !lib.isDerivation v then
       lib.mapAttrs (_: optionals) (lib.filterAttrs (_: x: x != null) v)
     else if lib.isList v then
       map optionals v
     else
       v;
-in {
+in
+{
   options = {
     services.sygnal = {
       enable = lib.mkEnableOption ''
@@ -47,13 +54,19 @@ in {
             apps = lib.mkOption {
               default = { };
               description = "Notification providers to connect to.";
-              type = with lib.types;
+              type =
+                with lib.types;
                 attrsOf (submodule {
                   options = {
                     type = lib.mkOption {
-                      type = with lib.types; enum [ "apns" "gcm" "webpush" ];
-                      description =
-                        "Define the type of push notification provider.";
+                      type =
+                        with lib.types;
+                        enum [
+                          "apns"
+                          "gcm"
+                          "webpush"
+                        ];
+                      description = "Define the type of push notification provider.";
                     };
 
                     # FCM (Google Cloud Messaging v1)
@@ -61,8 +74,7 @@ in {
                       type = with lib.types; nullOr str;
                       default = null;
                       example = "uz.some.company";
-                      description =
-                        "Project id for working sygnal push-gateway";
+                      description = "Project id for working sygnal push-gateway";
                     };
                     service_account_file = lib.mkOption {
                       type = with lib.types; nullOr path;
@@ -94,10 +106,17 @@ in {
                     };
                     sandbox = lib.mkOption {
                       type = with lib.types; nullOr bool;
-                      default = null;
+                      default = null; # false
                       example = false;
-                      description =
-                        "Whether the service is running on sandbox mode.";
+                      description = "Whether the service is running on sandbox mode.";
+                    };
+                    send_badge_counts = lib.mkOption {
+                      type = with lib.types; nullOr bool;
+                      default = null; # true
+                      example = false;
+                      description = lib.mdDoc ''
+                        Whether to send badge counts via APN.
+                      '';
                     };
                     key_file = lib.mkOption {
                       type = with lib.types; nullOr path;
@@ -160,14 +179,19 @@ in {
     systemd.targets."sygnal" = { };
 
     systemd.services.sygnal =
-      let generated = formatter.generate "config.toml" cfg.settings;
-      in {
+      let
+        generated = formatter.generate "config.toml" cfg.settings;
+      in
+      {
         description = "Welcome to sygnal";
 
         after = [ "network.target" ];
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
-        restartTriggers = [ cfg.package generated ];
+        restartTriggers = [
+          cfg.package
+          generated
+        ];
         path = [ cfg.package ];
 
         serviceConfig = {
@@ -180,7 +204,11 @@ in {
 
           StateDirectory = cfg.user;
           # StateDirectoryMode = "0770";
-          CapabilityBoundingSet = [ "AF_NETLINK" "AF_INET" "AF_INET6" ];
+          CapabilityBoundingSet = [
+            "AF_NETLINK"
+            "AF_INET"
+            "AF_INET6"
+          ];
           DeviceAllow = [ "/dev/stdin r" ];
           DevicePolicy = "strict";
           # IPAddressAllow = "localhost";
@@ -197,14 +225,22 @@ in {
           ProtectSystem = "strict";
           ReadOnlyPaths = [ "/" ];
           RemoveIPC = true;
-          RestrictAddressFamilies =
-            [ "AF_NETLINK" "AF_INET" "AF_INET6" "AF_UNIX" ];
+          RestrictAddressFamilies = [
+            "AF_NETLINK"
+            "AF_INET"
+            "AF_INET6"
+            "AF_UNIX"
+          ];
           RestrictNamespaces = true;
           RestrictRealtime = true;
           RestrictSUIDSGID = true;
           SystemCallArchitectures = "native";
-          SystemCallFilter =
-            [ "@system-service" "~@privileged" "~@resources" "@pkey" ];
+          SystemCallFilter = [
+            "@system-service"
+            "~@privileged"
+            "~@resources"
+            "@pkey"
+          ];
           # UMask = "0027";
         };
       };
