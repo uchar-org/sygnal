@@ -23,5 +23,4 @@ sandbox = false
 type = "webpush"
 vapid_private_key = "your-base64url-encoded-private-key"
 vapid_public_key = "your-base64url-encoded-public-key"
-# send_badge_counts = true  # optional, default true
 # inflight_request_limit = 512  # optional
