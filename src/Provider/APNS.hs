@@ -146,7 +146,7 @@ instance ToJSON ApsAlert where
   toJSON a = object ["loc-key" .= a.alLocKey, "loc-args" .= a.alLocArgs]
 
 data ApsDict = ApsDict
-  { adContentAvailable :: !Int
+  { adContentAvailable :: !(Maybe Int)
   , adMutableContent :: !Int
   , adBadge :: !(Maybe Int)
   , adSound :: !(Maybe Text)
@@ -157,7 +157,7 @@ instance ToJSON ApsDict where
   toJSON d =
     object
       $ catMaybes
-        [ Just ("content-available" .= d.adContentAvailable)
+        [ ("content-available" .=) <$> d.adContentAvailable
         , Just ("mutable-content" .= d.adMutableContent)
         , ("badge" .=) <$> d.adBadge
         , ("sound" .=) <$> d.adSound
@@ -194,7 +194,9 @@ buildApsPayload sendBadgeCounts n tw dp =
   ApsPayload
     { apAps =
         ApsDict
-          { adContentAvailable = 1
+          { adContentAvailable = case n.prio of
+              Just "low" -> Just 1
+              _ -> Nothing
           , adMutableContent = 1
           , adBadge = if sendBadgeCounts then apnsBadge n.counts else Nothing
           , adSound =
