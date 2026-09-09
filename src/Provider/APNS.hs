@@ -66,7 +66,8 @@ apnsDispatch st n device reqId =
         let token = normalizeToken device.pushkey
             priority = notifPriority n.prio
             devDp = device.devData >>= defaultPayload
-            apsPayload = buildApsPayload st.asConfig.apnsSendBadgeCounts n device.tweaks devDp
+            isEventIdOnly = (device.devData >>= (.format)) == Just "event_id_only"
+            apsPayload = buildApsPayload st.asConfig.apnsSendBadgeCounts isEventIdOnly n device.tweaks devDp
             payload = encode (mergeRootFields devDp (toJSON apsPayload))
             apnReq =
               ApnsRequest
@@ -189,8 +190,8 @@ apsOptions =
 instance ToJSON ApsPayload where
   toJSON = genericToJSON apsOptions
 
-buildApsPayload :: Bool -> Notification -> Maybe Tweaks -> Maybe Object -> ApsPayload
-buildApsPayload sendBadgeCounts n tw dp =
+buildApsPayload :: Bool -> Bool -> Notification -> Maybe Tweaks -> Maybe Object -> ApsPayload
+buildApsPayload sendBadgeCounts isEventIdOnly n tw dp =
   ApsPayload
     { apAps =
         ApsDict
@@ -200,12 +201,17 @@ buildApsPayload sendBadgeCounts n tw dp =
           , adMutableContent = 1
           , adBadge = if sendBadgeCounts then apnsBadge n.counts else Nothing
           , adSound =
-              if isHighlight
-                then Just configuredSound
-                else case n.prio of
-                  Just "low" -> Nothing
-                  _ -> Just configuredSound
-          , adAlert = apsAlert n <|> defaultAlert dp <|> Just ApsAlert{alLocKey = "MSG_FROM_USER", alLocArgs = [senderName n]}
+              if isEventIdOnly
+                then Nothing
+                else if isHighlight
+                  then Just configuredSound
+                  else case n.prio of
+                    Just "low" -> Nothing
+                    _ -> Just configuredSound
+          , adAlert =
+              if isEventIdOnly
+                then defaultAlert dp
+                else apsAlert n <|> defaultAlert dp <|> Just ApsAlert{alLocKey = "MSG_FROM_USER", alLocArgs = [senderName n]}
           }
     , apEventId = n.eventId
     , apRoomId = n.roomId

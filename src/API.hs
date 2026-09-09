@@ -4,6 +4,8 @@ module API where
 
 import API.Util (errorFormatters)
 import Control.Concurrent.STM (TVar, atomically, readTVar, writeTVar)
+import Data.Aeson (Value (..))
+import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Char8 qualified as BC
 import Data.List (partition)
 import Data.Map.Strict (Map)
@@ -127,8 +129,14 @@ deduplicateByClientId provs devs = go [] orderedDevs
       | cid `elem` seen -> go seen ds
       | otherwise -> d : go (cid : seen) ds
 
+-- pusher_notification_client_identifier lives inside default_payload (not at top level of data)
 pusherClientId :: Device -> Maybe Text
-pusherClientId d = d.devData >>= (.pusherNotificationClientIdentifier)
+pusherClientId d = do
+  pd <- d.devData
+  dp <- pd.defaultPayload
+  case KM.lookup "pusher_notification_client_identifier" dp of
+    Just (String t) -> Just t
+    _ -> Nothing
 
 maskPushkey :: Device -> Device
 maskPushkey d = d{pushkey = noLeakLog 8 d.pushkey}

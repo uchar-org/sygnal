@@ -77,7 +77,6 @@ data Tweaks = Tweaks
 data PusherData = PusherData
   { format :: !(Maybe Text)
   , defaultPayload :: !(Maybe Object)
-  , pusherNotificationClientIdentifier :: !(Maybe Text)
   }
   deriving stock (Generic, Show)
 
