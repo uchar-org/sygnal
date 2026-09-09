@@ -6,9 +6,9 @@ import API
 import Config
 import Control.Concurrent.STM (newTVarIO)
 import Control.Exception (SomeException, bracket, catch)
-import Data.Map.Strict qualified as Map
 import Data.ByteString qualified as BS
 import Data.IORef (atomicModifyIORef, newIORef)
+import Data.Map.Strict qualified as Map
 import Katip
 import Network.HTTP.Types (hContentType, status500)
 import Network.Wai (Application, Middleware, getRequestBodyChunk, rawPathInfo, responseLBS, setRequestBodyChunks)

@@ -80,7 +80,7 @@ apnsDispatch st n device reqId =
                 , priority = priority
                 , token = token
                 , payload = payload
-                , collapseKey = n.eventId <|> n.roomId
+                , collapseKey = Nothing
                 }
         logDebug $ logStr $ "APS token: " <> T.unpack (noLeakLog 8 token)
         logDebug $ logStr $ "APS sandbox: " <> show st.asConfig.apnsSandbox
@@ -203,11 +203,12 @@ buildApsPayload sendBadgeCounts isEventIdOnly n tw dp =
           , adSound =
               if isEventIdOnly
                 then Nothing
-                else if isHighlight
-                  then Just configuredSound
-                  else case n.prio of
-                    Just "low" -> Nothing
-                    _ -> Just configuredSound
+                else
+                  if isHighlight
+                    then Just configuredSound
+                    else case n.prio of
+                      Just "low" -> Nothing
+                      _ -> Just configuredSound
           , adAlert =
               if isEventIdOnly
                 then defaultAlert dp
@@ -215,13 +216,13 @@ buildApsPayload sendBadgeCounts isEventIdOnly n tw dp =
           }
     , apEventId = n.eventId
     , apRoomId = n.roomId
-    , apSender = n.sender
-    , apSenderDisplayName = n.senderDisplayName
-    , apRoomName = n.roomName
-    , apRoomAlias = n.roomAlias
-    , apMembership = n.membership
-    , apType = n.typeNotify
-    , apUserIsTarget = n.userIsTarget
+    , apSender = if isEventIdOnly then Nothing else n.sender
+    , apSenderDisplayName = if isEventIdOnly then Nothing else n.senderDisplayName
+    , apRoomName = if isEventIdOnly then Nothing else n.roomName
+    , apRoomAlias = if isEventIdOnly then Nothing else n.roomAlias
+    , apMembership = if isEventIdOnly then Nothing else n.membership
+    , apType = if isEventIdOnly then Nothing else n.typeNotify
+    , apUserIsTarget = if isEventIdOnly then Nothing else n.userIsTarget
     }
  where
   isHighlight = fromMaybe False (tw >>= (.highlight))

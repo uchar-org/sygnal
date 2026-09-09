@@ -95,9 +95,10 @@ dispatchDevice env n device = withLog "api" $ do
                 logError $ logStr $ "Internal failure: " <> msg
                 throwError err500
 
--- | Check if this (event_id, pusher_notification_client_identifier) pair was
--- dispatched in the last 10 seconds. If not, record it and return False.
--- Entries older than 10 s are pruned on each check.
+{- | Check if this (event_id, pusher_notification_client_identifier) pair was
+dispatched in the last 10 seconds. If not, record it and return False.
+Entries older than 10 s are pruned on each check.
+-}
 checkRecentDup :: TVar (Map (Text, Text) UTCTime) -> Notification -> Device -> IO Bool
 checkRecentDup var n device =
   case (n.eventId, pusherClientId device) of
