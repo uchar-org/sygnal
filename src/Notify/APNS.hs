@@ -5,12 +5,17 @@ module Notify.APNS
   , ApnsPriority (..)
   , ApnsJwt (..)
   , ApnsRequest (..)
+  , ApnsConn
   , loadP8Key
   , getCachedJwt
+  , newApnsConn
   , sendApns
+  , apnsHost
   ) where
 
-import Control.Concurrent.STM (TVar, atomically, readTVarIO, writeTVar)
+import Control.Concurrent (forkIO, threadDelay)
+import Control.Concurrent.STM (TQueue, TVar, atomically, newTQueueIO, readTQueue, writeTQueue)
+import Control.Concurrent.STM qualified as STM
 import Control.Exception qualified as E
 import Control.Lens (Lens', lens, (&), (.~))
 import Crypto.Hash (SHA256 (..))
@@ -75,6 +80,47 @@ data ApnsRequest = ApnsRequest
   , collapseKey :: !(Maybe Text) -- collapse_key https://github.com/Fatal1ty/aioapns/blob/master/aioapns/common.py#L27
   }
 
+-- Persistent connection
+
+data ApnsJob = ApnsJob
+  { jobRequest :: !Request
+  , jobReply :: !(STM.TMVar (Either ApnsError ()))
+  }
+
+newtype ApnsConn = ApnsConn (TQueue ApnsJob)
+
+-- | Spawn a background worker, draining a job queue and reconnecting automatically on failure.
+newApnsConn :: String -> IO ApnsConn
+newApnsConn host = do
+  q <- newTQueueIO
+  _ <- forkIO (worker q)
+  pure (ApnsConn q)
+ where
+  worker q = E.catch (runSession q) $ \(_ :: E.SomeException) -> do
+    drainQueue q
+    threadDelay 2_000_000 -- 2 s back-off
+    worker q
+
+  runSession q =
+    withApnsConn host $ \sendRequest _aux ->
+      let loop = do
+            job <- atomically (readTQueue q)
+            result <- E.try (sendRequest job.jobRequest classifyResponse)
+            let reply = case result of
+                  Left (e :: E.SomeException) -> Left (ApnsNetworkError (T.pack (show e)))
+                  Right x -> x
+            atomically (STM.putTMVar job.jobReply reply)
+            loop
+       in loop
+
+  drainQueue q = do
+    mJob <- atomically (STM.tryReadTQueue q)
+    case mJob of
+      Nothing -> pure ()
+      Just job -> do
+        atomically (STM.putTMVar job.jobReply (Left (ApnsNetworkError "connection lost, retry")))
+        drainQueue q
+
 -- ---------------------------------------------------------------------
 -- Key loading
 -- ---------------------------------------------------------------------
@@ -125,21 +171,20 @@ b64url = convertToBase Base64URLUnpadded
 getCachedJwt :: TVar (Maybe ApnsJwt) -> ECDSA.PrivateKey -> Text -> Text -> IO Text
 getCachedJwt cacheVar privKey keyId teamId = do
   now <- getCurrentTime
-  readTVarIO cacheVar >>= \case
+  STM.readTVarIO cacheVar >>= \case
     Just j | jwtExpiry j > now -> pure (jwtToken j)
     _ -> do
       j <- buildJwt privKey keyId teamId
-      atomically (writeTVar cacheVar (Just j))
+      atomically (STM.writeTVar cacheVar (Just j))
       pure (jwtToken j)
 
 -- HTTP/2 send
 
--- | Open a fresh TLS+HTTP/2 connection to APNs and send one notification.
-sendApns :: ApnsRequest -> IO (Either ApnsError ())
-sendApns req = do
+-- | Enqueue a notification on the persistent APNs connection and wait for the result.
+sendApns :: ApnsConn -> ApnsRequest -> IO (Either ApnsError ())
+sendApns (ApnsConn q) req = do
   tok <- getCachedJwt req.jwtCache req.privKey req.keyId req.teamId
-  let host = apnsHost req.sandbox
-      path = "/3/device/" <> encodeUtf8 req.token
+  let path = "/3/device/" <> encodeUtf8 req.token
       (prioHdr, pushType) = case req.priority of
         ApnsHigh -> ("10" :: ByteString, "alert" :: ByteString)
         ApnsLow -> ("5", "background")
@@ -155,11 +200,9 @@ sendApns req = do
         ]
           <> collapseHdr
       httpReq = requestBuilder methodPost path hdrs (Builder.lazyByteString req.payload)
-  result <- E.try $ withApnsConn host $ \sendRequest _aux ->
-    sendRequest httpReq classifyResponse
-  pure $ case result of
-    Left (e :: E.SomeException) -> Left (ApnsNetworkError (T.pack (show e)))
-    Right x -> x
+  replyVar <- STM.newEmptyTMVarIO
+  atomically $ writeTQueue q ApnsJob{jobRequest = httpReq, jobReply = replyVar}
+  atomically (STM.takeTMVar replyVar)
 
 apnsHost :: Bool -> String
 apnsHost True = "api.sandbox.push.apple.com"

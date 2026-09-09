@@ -43,17 +43,20 @@ data ApnsState = ApnsState
   { asConfig :: !ApnsConfig
   , asPrivKey :: !ECDSA.PrivateKey
   , asJwtCache :: !(TVar (Maybe ApnsJwt))
+  , asConn :: !ApnsConn
   }
 
 makeApnsState :: ApnsConfig -> IO ApnsState
 makeApnsState cfg = do
   privKey <- loadP8Key (T.unpack cfg.apnsKeyFile)
   jwtCache <- newTVarIO Nothing
+  conn <- newApnsConn (apnsHost cfg.apnsSandbox)
   pure
     ApnsState
       { asConfig = cfg
       , asPrivKey = privKey
       , asJwtCache = jwtCache
+      , asConn = conn
       }
 
 apnsDispatch :: (?logEnv :: LogEnv) => ApnsState -> Notification -> Device -> Text -> IO DispatchResult
@@ -76,7 +79,7 @@ apnsDispatch st n device reqId =
                 , priority = priority
                 , token = token
                 , payload = payload
-                , collapseKey = n.roomId <|> n.eventId
+                , collapseKey = n.eventId <|> n.roomId
                 }
         logDebug $ logStr $ "APS token: " <> T.unpack (noLeakLog 8 token)
         logDebug $ logStr $ "APS sandbox: " <> show st.asConfig.apnsSandbox
@@ -84,8 +87,7 @@ apnsDispatch st n device reqId =
         logDebug $ logStr $ "APS payload: " <> T.unpack (TE.decodeUtf8 (BL.toStrict payload))
         result <-
           liftIO
-            $ sendApns
-              apnReq
+            $ sendApns st.asConn apnReq
         case result of
           Right () -> do
             logInfo "Delivered"
