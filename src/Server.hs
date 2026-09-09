@@ -63,7 +63,7 @@ run = do
   hSetBuffering stdout LineBuffering
   hSetBuffering stderr LineBuffering
   (op :: Options Unwrapped) <- unwrapRecord "Matrix push-gateway application"
-  bracket (initLogging "development" Stdout) closeScribes $ \le ->
+  bracket (initLogging "development" Json) closeScribes $ \le ->
     let ?logEnv = le
      in runKatipContextT ?logEnv (mempty :: LogContexts) "server" $ do
           logInfo "Loading configuration"
