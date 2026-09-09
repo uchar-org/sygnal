@@ -3,7 +3,10 @@
 module API where
 
 import API.Util (errorFormatters)
+import Data.Aeson (Value (..))
+import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Char8 qualified as BC
+import Data.List (partition)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (pack)
@@ -43,7 +46,8 @@ apiHandlers env =
 
 notify' :: (?logEnv :: LogEnv) => AppEnv -> PushNotification -> Handler NotifyRes
 notify' env (PushNotification n) = do
-  rejectedPerDevice <- traverse (dispatchDevice env n) (devices n)
+  let deduped = deduplicateByClientId (providers env) (devices n)
+  rejectedPerDevice <- traverse (dispatchDevice env n) deduped
   pure (NotifyRes (concat rejectedPerDevice))
 
 dispatchDevice :: (?logEnv :: LogEnv) => AppEnv -> Notification -> Device -> Handler [Text]
@@ -74,6 +78,26 @@ dispatchDevice env n device = withLog "api" $ do
           InternalFailure msg -> do
             logError $ logStr $ "Internal failure: " <> msg
             throwError err500
+
+deduplicateByClientId :: Map AppId Provider -> [Device] -> [Device]
+deduplicateByClientId provs devs = go [] orderedDevs
+ where
+  (known, unknown) = partition (\d -> Map.member (appId d) provs) devs
+  orderedDevs = known ++ unknown
+  go _ [] = []
+  go !seen (d : ds) = case pusherClientId d of
+    Nothing -> d : go seen ds
+    Just cid
+      | cid `elem` seen -> go seen ds
+      | otherwise -> d : go (cid : seen) ds
+
+pusherClientId :: Device -> Maybe Text
+pusherClientId d = do
+  pd <- d.devData
+  dp <- pd.defaultPayload
+  case KM.lookup "pusher_notification_client_identifier" dp of
+    Just (String t) -> Just t
+    _ -> Nothing
 
 maskPushkey :: Device -> Device
 maskPushkey d = d{pushkey = noLeakLog 8 d.pushkey}
