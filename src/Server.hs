@@ -1,5 +1,4 @@
 {-# LANGUAGE OverloadedStrings #-}
-{-# OPTIONS_GHC -Wno-unused-top-binds #-}
 
 module Server (run) where
 
@@ -76,4 +75,4 @@ run = do
               logInfo $ logStr $ "Starting on port " <> show c.port
               let env = AppEnv{providers = providerMap}
                   settings = setPort c.port $ setHost "*" defaultSettings
-              liftIO $ runSettings settings (catchExceptions ((runApi env)))
+              liftIO $ runSettings settings (rawNotifyLogger (catchExceptions (runApi env)))

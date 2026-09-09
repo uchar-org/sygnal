@@ -46,7 +46,13 @@ apiHandlers env =
 
 notify' :: (?logEnv :: LogEnv) => AppEnv -> PushNotification -> Handler NotifyRes
 notify' env (PushNotification n) = do
-  let deduped = deduplicateByClientId (providers env) (devices n)
+  let total = length (devices n)
+      deduped = deduplicateByClientId (providers env) (devices n)
+      dedupedCount = length deduped
+  runKatipContextT ?logEnv (mempty :: LogContexts) "api"
+    $ logInfo
+    $ logStr
+    $ "Devices in request: " <> show total <> ", after dedup: " <> show dedupedCount
   rejectedPerDevice <- traverse (dispatchDevice env n) deduped
   pure (NotifyRes (concat rejectedPerDevice))
 
