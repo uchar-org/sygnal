@@ -4,7 +4,9 @@ module Server (run) where
 
 import API
 import Config
+import Control.Concurrent.STM (newTVarIO)
 import Control.Exception (SomeException, bracket, catch)
+import Data.Map.Strict qualified as Map
 import Data.ByteString qualified as BS
 import Data.IORef (atomicModifyIORef, newIORef)
 import Katip
@@ -72,7 +74,8 @@ run = do
             Success _ c -> do
               logInfo $ logStr $ "Applicatio configuration" <> show c
               providerMap <- liftIO (traverse makeProvider c.apps)
+              recentNotifs <- liftIO (newTVarIO Map.empty)
               logInfo $ logStr $ "Starting on port " <> show c.port
-              let env = AppEnv{providers = providerMap}
+              let env = AppEnv{providers = providerMap, recentNotifs = recentNotifs}
                   settings = setPort c.port $ setHost "*" defaultSettings
               liftIO $ runSettings settings (rawNotifyLogger (catchExceptions (runApi env)))
