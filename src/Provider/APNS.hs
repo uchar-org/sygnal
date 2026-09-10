@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Provider.APNS (ApnsState, makeApnsState, apnsDispatch) where
+module Provider.APNS (ApnsState, makeApnsState, apnsDispatch, buildApsPayload, mergeRootFields, ApsPayload) where
 
 import Config (ApnsConfig (..))
 import Control.Applicative ((<|>))
@@ -29,7 +29,7 @@ import Data.ByteArray.Encoding (Base (..), convertFromBase, convertToBase)
 import Data.ByteString (ByteString)
 import Data.ByteString.Lazy qualified as BL
 import Data.Char (isHexDigit)
-import Data.Maybe (catMaybes, fromMaybe)
+import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
@@ -65,49 +65,50 @@ apnsDispatch st n device reqId =
    in runKatipContextT ?logEnv (mempty :: LogContexts) nmsps $ do
         let token = normalizeToken device.pushkey
             priority = notifPriority n.prio
-            devDp = device.devData >>= defaultPayload
-            isEventIdOnly = (device.devData >>= (.format)) == Just "event_id_only"
-            apsPayload = buildApsPayload st.asConfig.apnsSendBadgeCounts isEventIdOnly n device.tweaks devDp
-            payload = encode (mergeRootFields devDp (toJSON apsPayload))
-            apnReq =
-              ApnsRequest
-                { sandbox = st.asConfig.apnsSandbox
-                , privKey = st.asPrivKey
-                , jwtCache = st.asJwtCache
-                , keyId = st.asConfig.apnsKeyId
-                , teamId = st.asConfig.apnsTeamId
-                , topic = st.asConfig.apnsBundleId
-                , priority = priority
-                , token = token
-                , payload = payload
-                , collapseKey = Nothing
-                }
-        logDebug $ logStr $ "APS token: " <> T.unpack (noLeakLog 8 token)
-        logDebug $ logStr $ "APS sandbox: " <> show st.asConfig.apnsSandbox
-        logDebug $ logStr $ "APS topic: " <> T.unpack st.asConfig.apnsBundleId
-        logDebug $ logStr $ "APS payload: " <> T.unpack (TE.decodeUtf8 (BL.toStrict payload))
-        result <-
-          liftIO
-            $ sendApns st.asConn apnReq
-        case result of
-          Right () -> do
-            logInfo "Delivered"
+            devDp = device.devData >>= (.defaultPayload)
+            isEventIdOnly = isJust n.eventId && isNothing n.typeNotify
+        case buildApsPayload st.asConfig.apnsSendBadgeCounts isEventIdOnly n device.tweaks devDp of
+          Nothing -> do
             pure (Processed [])
-          Left ApnsBadDeviceToken -> do
-            logWarn "Bad device token — rejecting"
-            pure (Processed [token])
-          Left ApnsUnregistered -> do
-            logWarn "Device unregistered — rejecting"
-            pure (Processed [token])
-          Left ApnsRateLimit -> do
-            logWarn "Rate limited — temporary failure"
-            pure (TemporaryFailure (Just 5))
-          Left (ApnsServerError e) -> do
-            logWarn $ logStr $ "APNS server error: " <> show e
-            pure (TemporaryFailure Nothing)
-          Left (ApnsNetworkError e) -> do
-            logError $ logStr $ "APNS network error: " <> show e
-            pure (TemporaryFailure Nothing)
+          Just apsPayload -> do
+            let payload = encode (mergeRootFields devDp (toJSON apsPayload))
+                apnReq =
+                  ApnsRequest
+                    { sandbox = st.asConfig.apnsSandbox
+                    , privKey = st.asPrivKey
+                    , jwtCache = st.asJwtCache
+                    , keyId = st.asConfig.apnsKeyId
+                    , teamId = st.asConfig.apnsTeamId
+                    , topic = st.asConfig.apnsBundleId
+                    , priority = priority
+                    , token = token
+                    , payload = payload
+                    , collapseKey = Nothing
+                    }
+            logDebug $ logStr $ "APS token: " <> T.unpack (noLeakLog 8 token)
+            logDebug $ logStr $ "APS sandbox: " <> show st.asConfig.apnsSandbox
+            logDebug $ logStr $ "APS topic: " <> T.unpack st.asConfig.apnsBundleId
+            logInfo $ logStr $ "APS payload: " <> T.unpack (TE.decodeUtf8 (BL.toStrict payload))
+            result <- liftIO $ sendApns st.asConn apnReq
+            case result of
+              Right () -> do
+                logInfo "Delivered"
+                pure (Processed [])
+              Left ApnsBadDeviceToken -> do
+                logWarn "Bad device token — rejecting"
+                pure (Processed [token])
+              Left ApnsUnregistered -> do
+                logWarn "Device unregistered — rejecting"
+                pure (Processed [token])
+              Left ApnsRateLimit -> do
+                logWarn "Rate limited — temporary failure"
+                pure (TemporaryFailure (Just 5))
+              Left (ApnsServerError e) -> do
+                logWarn $ logStr $ "APNS server error: " <> show e
+                pure (TemporaryFailure Nothing)
+              Left (ApnsNetworkError e) -> do
+                logError $ logStr $ "APNS network error: " <> show e
+                pure (TemporaryFailure Nothing)
 
 notifPriority :: Maybe Text -> ApnsPriority
 notifPriority (Just "low") = ApnsLow
@@ -121,7 +122,6 @@ normalizeToken t
         Right bytes -> TE.decodeUtf8 (convertToBase Base16 (bytes :: ByteString))
         Left _ -> t
 
--- client specific fields like pusher_notification_client_identifier.
 mergeRootFields :: Maybe Object -> Aeson.Value -> Aeson.Value
 mergeRootFields Nothing v = v
 mergeRootFields (Just dp) (Aeson.Object obj) =
@@ -147,10 +147,8 @@ instance ToJSON ApsAlert where
   toJSON a = object ["loc-key" .= a.alLocKey, "loc-args" .= a.alLocArgs]
 
 data ApsDict = ApsDict
-  { adContentAvailable :: !(Maybe Int)
-  , adMutableContent :: !Int
+  { adMutableContent :: !Int
   , adBadge :: !(Maybe Int)
-  , adSound :: !(Maybe Text)
   , adAlert :: !(Maybe ApsAlert)
   }
 
@@ -158,14 +156,11 @@ instance ToJSON ApsDict where
   toJSON d =
     object
       $ catMaybes
-        [ ("content-available" .=) <$> d.adContentAvailable
-        , Just ("mutable-content" .= d.adMutableContent)
+        [ Just ("mutable-content" .= d.adMutableContent)
         , ("badge" .=) <$> d.adBadge
-        , ("sound" .=) <$> d.adSound
         , ("alert" .=) <$> d.adAlert
         ]
 
--- Nothing fields omitted
 data ApsPayload = ApsPayload
   { apAps :: !ApsDict
   , apEventId :: !(Maybe Text)
@@ -177,6 +172,8 @@ data ApsPayload = ApsPayload
   , apMembership :: !(Maybe Text)
   , apType :: !(Maybe Text)
   , apUserIsTarget :: !(Maybe Bool)
+  , apUnreadCount :: !(Maybe Int)
+  , apMissedCalls :: !(Maybe Int)
   }
   deriving (Generic)
 
@@ -190,46 +187,48 @@ apsOptions =
 instance ToJSON ApsPayload where
   toJSON = genericToJSON apsOptions
 
-buildApsPayload :: Bool -> Bool -> Notification -> Maybe Tweaks -> Maybe Object -> ApsPayload
-buildApsPayload sendBadgeCounts isEventIdOnly n tw dp =
-  ApsPayload
-    { apAps =
-        ApsDict
-          { adContentAvailable = case n.prio of
-              Just "low" -> Just 1
-              _ -> Nothing
-          , adMutableContent = 1
-          , adBadge = if sendBadgeCounts then apnsBadge n.counts else Nothing
-          , adSound =
-              if isEventIdOnly
-                then Nothing
-                else
-                  if isHighlight
-                    then Just configuredSound
-                    else case n.prio of
-                      Just "low" -> Nothing
-                      _ -> Just configuredSound
-          , adAlert =
-              if isEventIdOnly
-                then defaultAlert dp
-                else apsAlert n <|> defaultAlert dp <|> Just ApsAlert{alLocKey = "MSG_FROM_USER", alLocArgs = [senderName n]}
+buildApsPayload :: Bool -> Bool -> Notification -> Maybe Tweaks -> Maybe Object -> Maybe ApsPayload
+buildApsPayload sendBadgeCounts isEventIdOnly n _tw dp
+  -- Full payload: no alert and no badge → sygnal-py returns None, don't send
+  | not isEventIdOnly, isNothing alert, isNothing badge = Nothing
+  | otherwise =
+      Just
+        ApsPayload
+          { apAps =
+              ApsDict
+                { adMutableContent = 1
+                , adBadge =
+                    if isEventIdOnly
+                      then Nothing -- badge top-level for event_id_only
+                      else badge
+                , adAlert =
+                    if isEventIdOnly
+                      then defaultAlert dp -- event_id_only: always use default_payload alert
+                      else alert -- full payload: only computed alert, no fallback
+                }
+          , apEventId = if isEventIdOnly then n.eventId else alerted n.eventId
+          , apRoomId = if isEventIdOnly then n.roomId else alerted n.roomId
+          , apSender = Nothing
+          , apSenderDisplayName = Nothing
+          , apRoomName = Nothing
+          , apRoomAlias = Nothing
+          , apMembership = Nothing
+          , apType = Nothing
+          , apUserIsTarget = Nothing
+          , apUnreadCount =
+              if isEventIdOnly && sendBadgeCounts
+                then n.counts >>= (.unread)
+                else Nothing
+          , apMissedCalls =
+              if isEventIdOnly && sendBadgeCounts
+                then n.counts >>= (.missedCalls)
+                else Nothing
           }
-    , apEventId = n.eventId
-    , apRoomId = n.roomId
-    , apSender = if isEventIdOnly then Nothing else n.sender
-    , apSenderDisplayName = if isEventIdOnly then Nothing else n.senderDisplayName
-    , apRoomName = if isEventIdOnly then Nothing else n.roomName
-    , apRoomAlias = if isEventIdOnly then Nothing else n.roomAlias
-    , apMembership = if isEventIdOnly then Nothing else n.membership
-    , apType = if isEventIdOnly then Nothing else n.typeNotify
-    , apUserIsTarget = if isEventIdOnly then Nothing else n.userIsTarget
-    }
  where
-  isHighlight = fromMaybe False (tw >>= (.highlight))
-  configuredSound = fromMaybe "default" (tw >>= (.sound))
+  alert = apsAlert n
+  badge = if sendBadgeCounts then apnsBadge n.counts else Nothing
+  alerted x = if isJust alert then x else Nothing
 
--- FIXME redesign better for building alerts, build
--- Current solution is corespontend to: https://github.com/matrix-org/sygnal/blob/main/sygnal/apnspushkin.py
 maxFieldLen :: Int
 maxFieldLen = 1024
 

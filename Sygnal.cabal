@@ -93,11 +93,24 @@ executable sygnal
   default-language: GHC2024
 
 test-suite Sygnal-test
-  import:           warnings
-  default-language: GHC2024
-  type:             exitcode-stdio-1.0
-  hs-source-dirs:   test
-  main-is:          Main.hs
+  import:             warnings
+  default-language:   GHC2024
+  default-extensions:
+    BlockArguments
+    OverloadedRecordDot
+    OverloadedStrings
+
+  type:               exitcode-stdio-1.0
+  hs-source-dirs:     test
+  main-is:            Main.hs
+  other-modules:      ApnsPayloadSpec
   build-depends:
+    , aeson
+    , aeson-pretty
     , base
+    , bytestring
+    , directory
+    , filepath
     , Sygnal
+    , tasty
+    , tasty-golden
