@@ -1,0 +1,24 @@
+{
+  "event_id": "$msg_image_noroom:server",
+  "room_id": "!room1:server",
+  "type": "m.room.message",
+  "sender": "@eshmat:server",
+  "sender_display_name": "Eshmat",
+  "content": {"msgtype": "m.image", "body": "bashara.jpg"},
+  "devices": [
+    {
+      "app_id": "uz.company.app.ios.prod",
+      "pushkey": "aabbccddeeff001122334455667788990011223344556677889900aabbccddee",
+      "data": {
+        "format": "event_id_only",
+        "default_payload": {
+          "aps": {
+            "alert": {"loc-key": "Notification", "loc-args": []},
+            "mutable-content": 1
+          },
+          "pusher_notification_client_identifier": "test-client-id-1234"
+        }
+      }
+    }
+  ]
+}
