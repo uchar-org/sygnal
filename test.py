@@ -1,5 +1,6 @@
 try:
     from test_driver.machine import QemuMachine
+
     machine: QemuMachine = machine
 except:
     pass
@@ -13,5 +14,3 @@ machine.succeed("systemctl status sygnal")
 machine.succeed("echo sygnal is up")
 machine.wait_for_open_port(8432)
 machine.succeed("curl --fail http://localhost:8432/health")
-
-

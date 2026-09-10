@@ -80,6 +80,8 @@
               pkgs.deadnix
               pkgs.treefmt
               pkgs.nixfmt-rfc-style
+              pkgs.ruff
+
               # pkgs.nixfmt-rs
 
             ];

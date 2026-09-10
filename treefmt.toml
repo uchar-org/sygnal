@@ -11,6 +11,11 @@ excludes = []
 includes = ["*.cabal"]
 options = ["-i"]
 
+[formatter.python]
+command = "ruff"
+options = ["format"]
+includes = ["*.py"]
+
 # TODO: Need configure alejandra as nix formatter
 
 # [formatter.alejandra]
