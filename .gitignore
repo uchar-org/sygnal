@@ -51,3 +51,5 @@ cabal.project.local~
 result
 
 tmp/
+
+test/outputs
