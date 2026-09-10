@@ -1,0 +1,26 @@
+{
+  "event_id": "$invite_named:server",
+  "room_id": "!room1:server",
+  "type": "m.room.member",
+  "sender": "@eshmat:server",
+  "sender_display_name": "Eshmat",
+  "room_name": "Haskell Chat",
+  "membership": "invite",
+  "user_is_target": true,
+  "devices": [
+    {
+      "app_id": "uz.company.app.ios.prod",
+      "pushkey": "aabbccddeeff001122334455667788990011223344556677889900aabbccddee",
+      "data": {
+        "format": "event_id_only",
+        "default_payload": {
+          "aps": {
+            "alert": {"loc-key": "Notification", "loc-args": []},
+            "mutable-content": 1
+          },
+          "pusher_notification_client_identifier": "test-client-id-1234"
+        }
+      }
+    }
+  ]
+}
