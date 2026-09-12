@@ -150,7 +150,11 @@ def get_payload_full(n, device_data, default_payload, send_badge_counts):
 
 def build_payload(n, device_data, send_badge_counts=True):
     default_payload = device_data.get("default_payload") if device_data else None
-    if n.get("event_id") and not n.get("type"):
+    device_format = device_data.get("format") if device_data else None
+    is_event_id_only = n.get("event_id") and (
+        not n.get("type") or device_format == "event_id_only"
+    )
+    if is_event_id_only:
         return get_payload_event_id_only(n, default_payload, send_badge_counts)
     else:
         return get_payload_full(n, device_data, default_payload, send_badge_counts)

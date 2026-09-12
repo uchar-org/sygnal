@@ -34,7 +34,11 @@ buildPayload n = case n.devices of
   [] -> Null
   (device : _) ->
     let devDp = device.devData >>= (.defaultPayload)
-        isEventIdOnly = isJust n.eventId && isNothing n.typeNotify
+        isEventIdOnly =
+          isJust n.eventId
+            && ( isNothing n.typeNotify
+                   || (device.devData >>= (.format)) == Just "event_id_only"
+               )
      in case buildApsPayload sendBadgeCounts isEventIdOnly n device.tweaks devDp of
           Nothing -> Null
           Just p -> mergeRootFields devDp (toJSON @ApsPayload p)

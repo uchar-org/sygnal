@@ -66,7 +66,11 @@ apnsDispatch st n device reqId =
         let token = normalizeToken device.pushkey
             priority = notifPriority n.prio
             devDp = device.devData >>= (.defaultPayload)
-            isEventIdOnly = isJust n.eventId && isNothing n.typeNotify
+            isEventIdOnly =
+              isJust n.eventId
+                && ( isNothing n.typeNotify
+                       || (device.devData >>= (.format)) == Just "event_id_only"
+                   )
         case buildApsPayload st.asConfig.apnsSendBadgeCounts isEventIdOnly n device.tweaks devDp of
           Nothing -> do
             pure (Processed [])
