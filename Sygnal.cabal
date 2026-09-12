@@ -13,8 +13,11 @@ extra-doc-files: CHANGELOG.md
 common warnings
   ghc-options: -Wall -Wunused-imports
 
+common optimize
+  ghc-options: -O2 -funbox-strict-fields
+
 library
-  import:             warnings
+  import:             warnings, optimize
   hs-source-dirs:     src
   exposed-modules:
     API
@@ -82,8 +85,8 @@ library
     RecordWildCards
 
 executable sygnal
-  import:           warnings
-  ghc-options:      -threaded -rtsopts -with-rtsopts=-N
+  import:           warnings, optimize
+  ghc-options:      -threaded -rtsopts "-with-rtsopts=-N -A8m -I0"
   main-is:          Main.hs
   hs-source-dirs:   app
   build-depends:
