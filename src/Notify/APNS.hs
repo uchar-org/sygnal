@@ -75,6 +75,7 @@ data ApnsRequest = ApnsRequest
   , teamId :: !Text
   , topic :: !Text
   , priority :: !ApnsPriority
+  , hasAlert :: !Bool
   , token :: !Text
   , payload :: !BL.ByteString
   , collapseKey :: !(Maybe Text) -- collapse_key https://github.com/Fatal1ty/aioapns/blob/master/aioapns/common.py#L27
@@ -96,22 +97,35 @@ newApnsConn host = do
   _ <- forkIO (worker q)
   pure (ApnsConn q)
  where
-  worker q = E.catch (runSession q) $ \(_ :: E.SomeException) -> do
+  worker q = do
+    E.catch (runSession q) (\(_ :: E.SomeException) -> pure ())
     drainQueue q
     threadDelay 2_000_000 -- 2 s back-off
     worker q
 
   runSession q =
-    withApnsConn host $ \sendRequest _aux ->
-      let loop = do
-            job <- atomically (readTQueue q)
-            result <- E.try (sendRequest job.jobRequest classifyResponse)
-            let reply = case result of
-                  Left (e :: E.SomeException) -> Left (ApnsNetworkError (T.pack (show e)))
-                  Right x -> x
-            atomically (STM.putTMVar job.jobReply reply)
-            loop
-       in loop
+    withApnsConn host $ \sendRequest _aux -> do
+      deathVar <- STM.newTVarIO Nothing
+      let
+        processJob job =
+          E.try (sendRequest job.jobRequest classifyResponse) >>= \case
+            Left (e :: E.SomeException) -> do
+              atomically $ STM.writeTVar deathVar (Just e)
+              atomically $ STM.putTMVar job.jobReply (Left (ApnsNetworkError (T.pack (show e))))
+            Right x ->
+              atomically (STM.putTMVar job.jobReply x)
+        loop =
+          atomically
+            ( fmap Just (readTQueue q)
+                `STM.orElse` ( STM.readTVar deathVar >>= \case
+                                 Just _ -> pure Nothing
+                                 Nothing -> STM.retry
+                             )
+            )
+            >>= \case
+              Nothing -> pure ()
+              Just job -> forkIO (processJob job) >> loop
+      loop
 
   drainQueue q = do
     mJob <- atomically (STM.tryReadTQueue q)
@@ -185,9 +199,10 @@ sendApns :: ApnsConn -> ApnsRequest -> IO (Either ApnsError ())
 sendApns (ApnsConn q) req = do
   tok <- getCachedJwt req.jwtCache req.privKey req.keyId req.teamId
   let path = "/3/device/" <> encodeUtf8 req.token
-      (prioHdr, pushType) = case req.priority of
-        ApnsHigh -> ("10" :: ByteString, "alert" :: ByteString)
-        ApnsLow -> ("5", "background")
+      prioHdr = case req.priority of
+        ApnsHigh -> "10" :: ByteString
+        ApnsLow -> "5"
+      pushType = if req.hasAlert then "alert" :: ByteString else "background"
       collapseHdr = case req.collapseKey of
         Just cid -> [("apns-collapse-id", encodeUtf8 cid)]
         Nothing -> []
