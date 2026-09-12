@@ -85,6 +85,7 @@ apnsDispatch st n device reqId =
                     , teamId = st.asConfig.apnsTeamId
                     , topic = st.asConfig.apnsBundleId
                     , priority = priority
+                    , hasAlert = isJust apsPayload.apAps.adAlert || isJust apsPayload.apAps.adBadge
                     , token = token
                     , payload = payload
                     , collapseKey = Nothing
