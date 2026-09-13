@@ -3,7 +3,9 @@
 module API where
 
 import API.Util (errorFormatters)
+import Control.Concurrent.Async (forConcurrently)
 import Control.Concurrent.STM (TVar, atomically, readTVar, writeTVar)
+import Control.Monad.Trans.Except (runExceptT)
 import Data.Aeson (Value (..))
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Char8 qualified as BC
@@ -56,8 +58,12 @@ notify' env (PushNotification n) = do
     $ logInfo
     $ logStr
     $ "Devices in request: " <> show total <> ", after dedup: " <> show dedupedCount
-  rejectedPerDevice <- traverse (dispatchDevice env n) deduped
-  pure (NotifyRes (concat rejectedPerDevice))
+  results <- liftIO $ forConcurrently deduped $ \device ->
+    runExceptT (runHandler' (dispatchDevice env n device))
+  let rejected = [pk | Right pks <- results, pk <- pks]
+  case [e | Left e <- results] of
+    (e : _) -> throwError e
+    [] -> pure (NotifyRes rejected)
 
 dispatchDevice :: (?logEnv :: LogEnv) => AppEnv -> Notification -> Device -> Handler [Text]
 dispatchDevice env n device = withLog "api" $ do
