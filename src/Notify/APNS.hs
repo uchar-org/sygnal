@@ -109,12 +109,14 @@ newApnsConn host = do
 
   runSession q =
     withApnsConn host $ \sendRequest _aux ->
-      forever $ do
-        job <- atomically (readTQueue q)
-        result <- E.try (sendRequest job.jobRequest classifyResponse)
+      forever $ E.mask $ \restore -> do
+        job <- restore $ atomically (readTQueue q)
+        result <- E.try $ restore $ sendRequest job.jobRequest classifyResponse
         case result of
           Left (e :: E.SomeException)
-            | Just (_ :: E.SomeAsyncException) <- E.fromException e -> E.throwIO e
+            | Just (_ :: E.SomeAsyncException) <- E.fromException e -> do
+                atomically (STM.putTMVar job.jobReply (Left (ApnsNetworkError "connection died")))
+                E.throwIO e
             | otherwise ->
                 atomically (STM.putTMVar job.jobReply (Left (ApnsNetworkError (T.pack (show e)))))
           Right x ->
