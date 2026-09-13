@@ -78,4 +78,4 @@ run = do
               logInfo $ logStr $ "Starting on port " <> show c.port
               let env = AppEnv{providers = providerMap, recentNotifs = recentNotifs}
                   settings = setPort c.port $ setHost "*" defaultSettings
-              liftIO $ runSettings settings (rawNotifyLogger (catchExceptions (runApi env)))
+              liftIO $ runSettings settings (catchExceptions (runApi env))
