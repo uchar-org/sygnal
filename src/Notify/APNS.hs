@@ -14,6 +14,7 @@ module Notify.APNS
   ) where
 
 import Control.Concurrent (forkIO, threadDelay)
+import Control.Monad (forever, replicateM_)
 import Control.Concurrent.STM (TQueue, TVar, atomically, newTQueueIO, readTQueue, writeTQueue)
 import Control.Concurrent.STM qualified as STM
 import Control.Exception qualified as E
@@ -90,50 +91,34 @@ data ApnsJob = ApnsJob
 
 newtype ApnsConn = ApnsConn (TQueue ApnsJob)
 
--- | Spawn a background worker, draining a job queue and reconnecting automatically on failure.
+{- | Spawn background workers on the same queue, reconnecting automatically on failure.
+workers ensure that when one connection receives a GOAWAY and reconnects,
+the other is already live and can serve incoming jobs without delay.
+-}
 newApnsConn :: String -> IO ApnsConn
 newApnsConn host = do
   q <- newTQueueIO
-  _ <- forkIO (worker q)
+  replicateM_ numWorkers $ forkIO (worker q)
   pure (ApnsConn q)
  where
-  worker q = do
+  numWorkers = 8
+
+  worker q = forever do
     E.catch (runSession q) (\(_ :: E.SomeException) -> pure ())
-    drainQueue q
-    threadDelay 2_000_000 -- 2 s back-off
-    worker q
+    threadDelay 100_000
 
   runSession q =
-    withApnsConn host $ \sendRequest _aux -> do
-      deathVar <- STM.newTVarIO Nothing
-      let
-        processJob job =
-          E.try (sendRequest job.jobRequest classifyResponse) >>= \case
-            Left (e :: E.SomeException) -> do
-              atomically $ STM.writeTVar deathVar (Just e)
-              atomically $ STM.putTMVar job.jobReply (Left (ApnsNetworkError (T.pack (show e))))
-            Right x ->
-              atomically (STM.putTMVar job.jobReply x)
-        loop =
-          atomically
-            ( fmap Just (readTQueue q)
-                `STM.orElse` ( STM.readTVar deathVar >>= \case
-                                 Just _ -> pure Nothing
-                                 Nothing -> STM.retry
-                             )
-            )
-            >>= \case
-              Nothing -> pure ()
-              Just job -> forkIO (processJob job) >> loop
-      loop
-
-  drainQueue q = do
-    mJob <- atomically (STM.tryReadTQueue q)
-    case mJob of
-      Nothing -> pure ()
-      Just job -> do
-        atomically (STM.putTMVar job.jobReply (Left (ApnsNetworkError "connection lost, retry")))
-        drainQueue q
+    withApnsConn host $ \sendRequest _aux ->
+      forever $ do
+        job <- atomically (readTQueue q)
+        result <- E.try (sendRequest job.jobRequest classifyResponse)
+        case result of
+          Left (e :: E.SomeException)
+            | Just (_ :: E.SomeAsyncException) <- E.fromException e -> E.throwIO e
+            | otherwise ->
+                atomically (STM.putTMVar job.jobReply (Left (ApnsNetworkError (T.pack (show e)))))
+          Right x ->
+            atomically (STM.putTMVar job.jobReply x)
 
 -- ---------------------------------------------------------------------
 -- Key loading
