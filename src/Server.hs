@@ -12,7 +12,7 @@ import Data.Map.Strict qualified as Map
 import Katip
 import Network.HTTP.Types (hContentType, status500)
 import Network.Wai (Application, Middleware, getRequestBodyChunk, rawPathInfo, responseLBS, setRequestBodyChunks)
-import Network.Wai.Handler.Warp (defaultSettings, runSettings, setHost, setPort)
+import Network.Wai.Handler.Warp (defaultSettings, runSettings, setHost, setMaximumBodyFlush, setPort, setTimeout)
 import Options.Generic
 import Provider (makeProvider)
 import Sygnal.Logger (LogFormat (..), initLogging, logDebug, logError, logInfo)
@@ -42,10 +42,10 @@ rawNotifyLogger app req respond
       app req' respond
   | otherwise = app req respond
  where
-  readFullBody = go mempty
-  go !acc = do
+  readFullBody = go []
+  go chunks = do
     chunk <- getRequestBodyChunk req
-    if BS.null chunk then pure acc else go (acc <> chunk)
+    if BS.null chunk then pure (BS.concat (reverse chunks)) else go (chunk : chunks)
 
 catchExceptions :: (?logEnv :: LogEnv) => Application -> Application
 catchExceptions app req res =
@@ -77,5 +77,10 @@ run = do
               recentNotifs <- liftIO (newTVarIO Map.empty)
               logInfo $ logStr $ "Starting on port " <> show c.port
               let env = AppEnv{providers = providerMap, recentNotifs = recentNotifs}
-                  settings = setPort c.port $ setHost "*" defaultSettings
+                  settings =
+                    setPort c.port
+                      $ setHost "*"
+                      $ setTimeout 60
+                      $ setMaximumBodyFlush (Just 1024)
+                      $ defaultSettings
               liftIO $ runSettings settings (catchExceptions (runApi env))
