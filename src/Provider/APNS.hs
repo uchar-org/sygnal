@@ -153,6 +153,7 @@ instance ToJSON ApsAlert where
 
 data ApsDict = ApsDict
   { adMutableContent :: !Int
+  , adContentAvailable :: !(Maybe Int)
   , adBadge :: !(Maybe Int)
   , adAlert :: !(Maybe ApsAlert)
   }
@@ -162,6 +163,7 @@ instance ToJSON ApsDict where
     object
       $ catMaybes
         [ Just ("mutable-content" .= d.adMutableContent)
+        , ("content-available" .=) <$> d.adContentAvailable
         , ("badge" .=) <$> d.adBadge
         , ("alert" .=) <$> d.adAlert
         ]
@@ -202,9 +204,10 @@ buildApsPayload sendBadgeCounts isEventIdOnly n _tw dp
           { apAps =
               ApsDict
                 { adMutableContent = 1
+                , adContentAvailable = if isEventIdOnly then Just 1 else Nothing
                 , adBadge =
                     if isEventIdOnly
-                      then Nothing -- badge top-level for event_id_only
+                      then Nothing
                       else badge
                 , adAlert =
                     if isEventIdOnly
