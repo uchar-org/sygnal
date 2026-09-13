@@ -14,11 +14,11 @@ module Notify.APNS
   ) where
 
 import Control.Concurrent (forkIO, threadDelay)
-import Control.Monad (forever, replicateM_)
 import Control.Concurrent.STM (TQueue, TVar, atomically, newTQueueIO, readTQueue, writeTQueue)
 import Control.Concurrent.STM qualified as STM
 import Control.Exception qualified as E
 import Control.Lens (Lens', lens, (&), (.~))
+import Control.Monad (forever, replicateM_)
 import Crypto.Hash (SHA256 (..))
 import Crypto.Number.Serialize (i2ospOf_)
 import Crypto.PubKey.ECC.ECDSA qualified as ECDSA
