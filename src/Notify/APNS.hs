@@ -182,11 +182,16 @@ getCachedJwt cacheVar privKey keyId teamId = do
 sendApns :: ApnsConn -> ApnsRequest -> IO (Either ApnsError ())
 sendApns (ApnsConn q) req = do
   tok <- getCachedJwt req.jwtCache req.privKey req.keyId req.teamId
+  now <- getCurrentTime
   let path = "/3/device/" <> encodeUtf8 req.token
-      prioHdr = case req.priority of
-        ApnsHigh -> "10" :: ByteString
-        ApnsLow -> "5"
       pushType = if req.hasAlert then "alert" :: ByteString else "background"
+      prioHdr = case req.priority of
+        ApnsLow -> "5"
+        ApnsHigh -> if req.hasAlert then "10" else "5"
+      expiryHdr = case req.priority of
+        ApnsHigh | req.hasAlert ->
+          encodeUtf8 $ T.pack $ show (floor (utcTimeToPOSIXSeconds now) + 86400 :: Int)
+        _ -> "0"
       collapseHdr = case req.collapseKey of
         Just cid -> [("apns-collapse-id", encodeUtf8 cid)]
         Nothing -> []
@@ -195,6 +200,7 @@ sendApns (ApnsConn q) req = do
         , ("apns-topic", encodeUtf8 req.topic)
         , ("apns-priority", prioHdr)
         , ("apns-push-type", pushType)
+        , ("apns-expiration", expiryHdr)
         , ("content-type", "application/json")
         ]
           <> collapseHdr
