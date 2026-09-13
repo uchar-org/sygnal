@@ -14,6 +14,7 @@ module Notify.APNS
   ) where
 
 import Control.Concurrent (forkIO, threadDelay)
+import Control.Concurrent.Async (replicateConcurrently_)
 import Control.Concurrent.STM (TQueue, TVar, atomically, newTQueueIO, readTQueue, writeTQueue)
 import Control.Concurrent.STM qualified as STM
 import Control.Exception qualified as E
@@ -91,36 +92,32 @@ data ApnsJob = ApnsJob
 
 newtype ApnsConn = ApnsConn (TQueue ApnsJob)
 
-{- | Spawn background workers on the same queue, reconnecting automatically on failure.
-workers ensure that when one connection receives a GOAWAY and reconnects,
-the other is already live and can serve incoming jobs without delay.
--}
 newApnsConn :: String -> IO ApnsConn
 newApnsConn host = do
   q <- newTQueueIO
-  replicateM_ numWorkers $ forkIO (worker q)
+  replicateM_ numConns $ forkIO (connWorker q)
   pure (ApnsConn q)
  where
-  numWorkers = 8
+  numConns = 4
+  streamsPerConn = 64
 
-  worker q = forever do
+  connWorker q = forever do
     E.catch (runSession q) (\(_ :: E.SomeException) -> pure ())
     threadDelay 100_000
 
   runSession q =
     withApnsConn host $ \sendRequest _aux ->
-      forever $ E.mask $ \restore -> do
-        job <- restore $ atomically (readTQueue q)
-        result <- E.try $ restore $ sendRequest job.jobRequest classifyResponse
-        case result of
-          Left (e :: E.SomeException)
-            | Just (_ :: E.SomeAsyncException) <- E.fromException e -> do
-                atomically (STM.putTMVar job.jobReply (Left (ApnsNetworkError "connection died")))
-                E.throwIO e
-            | otherwise ->
-                atomically (STM.putTMVar job.jobReply (Left (ApnsNetworkError (T.pack (show e)))))
-          Right x ->
-            atomically (STM.putTMVar job.jobReply x)
+      replicateConcurrently_ streamsPerConn (streamSlot sendRequest q)
+
+  streamSlot sendRequest q = forever $ E.mask $ \restore -> do
+    job <- restore $ atomically (readTQueue q)
+    result <- E.try $ restore $ sendRequest job.jobRequest classifyResponse
+    case result of
+      Left (e :: E.SomeException) -> do
+        atomically (STM.putTMVar job.jobReply (Left (ApnsNetworkError (T.pack (show e)))))
+        E.throwIO e
+      Right x ->
+        atomically (STM.putTMVar job.jobReply x)
 
 -- ---------------------------------------------------------------------
 -- Key loading

@@ -4,7 +4,7 @@ module Provider.FCM (FcmState, makeFcmState, fcmDispatch) where
 
 import Config (GcmConfig (..))
 import Control.Monad.IO.Class (liftIO)
-import Data.Aeson (Object, Options (..), ToJSON (..), camelTo2, defaultOptions, encode, genericToJSON, toJSON)
+import Data.Aeson (Object, Options (..), ToJSON (..), camelTo2, defaultOptions, genericToJSON, toJSON)
 import Data.Aeson qualified as Aeson
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseMaybe)
@@ -13,11 +13,11 @@ import Data.Text (Text, pack, unpack)
 import Data.Text qualified as T
 import GHC.Generics (Generic)
 import Katip
-import Network.HTTP.Client (Manager)
-import Network.HTTP.Client.TLS (newTlsManager)
+import Network.HTTP.Client (Manager, ManagerSettings (..), newManager)
+import Network.HTTP.Client.TLS (tlsManagerSettings)
 import Notify.FCM
 import Notify.FCMAuth (AccessToken (..), ServiceAccount, TokenCache, getCachedToken, loadServiceAccount, newTokenCache)
-import Sygnal.Logger (logDebug, logError, logWarn)
+import Sygnal.Logger (logError, logWarn)
 import Types
 
 data FcmState = FcmState
@@ -31,7 +31,7 @@ makeFcmState :: GcmConfig -> IO FcmState
 makeFcmState cfg = do
   sa <- loadServiceAccount (unpack (serviceAccountFile cfg))
   tc <- newTokenCache
-  mgr <- newTlsManager
+  mgr <- newManager tlsManagerSettings{managerConnCount = 64}
   pure
     FcmState
       { fsManager = mgr
