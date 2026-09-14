@@ -191,9 +191,6 @@ sendApns (ApnsConn q) req = do
         ApnsPushAlert -> "alert" :: ByteString
         ApnsPushBackground -> "background"
         ApnsPushVoip -> "voip"
-      topicHdr = case req.pushType of
-        ApnsPushVoip -> encodeUtf8 (req.topic <> ".voip")
-        _ -> encodeUtf8 req.topic
       prioHdr = case req.pushType of
         ApnsPushVoip -> "10" :: ByteString
         ApnsPushBackground -> "5"
@@ -213,7 +210,7 @@ sendApns (ApnsConn q) req = do
         Nothing -> []
       hdrs =
         [ ("authorization", "bearer " <> encodeUtf8 tok)
-        , ("apns-topic", topicHdr)
+        , ("apns-topic", encodeUtf8 req.topic)
         , ("apns-priority", prioHdr)
         , ("apns-push-type", pushTypeHdr)
         , ("apns-expiration", expiryHdr)
