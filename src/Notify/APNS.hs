@@ -3,6 +3,7 @@
 module Notify.APNS
   ( ApnsError (..)
   , ApnsPriority (..)
+  , ApnsPushType (..)
   , ApnsJwt (..)
   , ApnsRequest (..)
   , ApnsConn
@@ -64,6 +65,8 @@ data ApnsError
 
 data ApnsPriority = ApnsHigh | ApnsLow
 
+data ApnsPushType = ApnsPushAlert | ApnsPushBackground | ApnsPushVoip
+
 data ApnsJwt = ApnsJwt
   { jwtToken :: !Text
   , jwtExpiry :: !UTCTime
@@ -77,7 +80,7 @@ data ApnsRequest = ApnsRequest
   , teamId :: !Text
   , topic :: !Text
   , priority :: !ApnsPriority
-  , hasAlert :: !Bool
+  , pushType :: !ApnsPushType
   , token :: !Text
   , payload :: !BL.ByteString
   , collapseKey :: !(Maybe Text) -- collapse_key https://github.com/Fatal1ty/aioapns/blob/master/aioapns/common.py#L27
@@ -184,22 +187,35 @@ sendApns (ApnsConn q) req = do
   tok <- getCachedJwt req.jwtCache req.privKey req.keyId req.teamId
   now <- getCurrentTime
   let path = "/3/device/" <> encodeUtf8 req.token
-      pushType = if req.hasAlert then "alert" :: ByteString else "background"
-      prioHdr = case req.priority of
-        ApnsLow -> "5"
-        ApnsHigh -> if req.hasAlert then "10" else "5"
-      expiryHdr = case req.priority of
-        ApnsHigh | req.hasAlert ->
-          encodeUtf8 $ T.pack $ show (floor (utcTimeToPOSIXSeconds now) + 86400 :: Int)
+      pushTypeHdr = case req.pushType of
+        ApnsPushAlert -> "alert" :: ByteString
+        ApnsPushBackground -> "background"
+        ApnsPushVoip -> "voip"
+      topicHdr = case req.pushType of
+        ApnsPushVoip -> encodeUtf8 (req.topic <> ".voip")
+        _ -> encodeUtf8 req.topic
+      prioHdr = case req.pushType of
+        ApnsPushVoip -> "10" :: ByteString
+        ApnsPushBackground -> "5"
+        ApnsPushAlert -> case req.priority of
+          ApnsHigh -> "10"
+          ApnsLow -> "5"
+      -- VoIP: deliver immediately or drop (stale call is useless).
+      -- Alert+high: retry for 24 h if device is briefly offline.
+      -- Everything else: try once.
+      expiryHdr = case req.pushType of
+        ApnsPushAlert
+          | ApnsHigh <- req.priority ->
+              encodeUtf8 $ T.pack $ show (floor (utcTimeToPOSIXSeconds now) + 86400 :: Int)
         _ -> "0"
       collapseHdr = case req.collapseKey of
         Just cid -> [("apns-collapse-id", encodeUtf8 cid)]
         Nothing -> []
       hdrs =
         [ ("authorization", "bearer " <> encodeUtf8 tok)
-        , ("apns-topic", encodeUtf8 req.topic)
+        , ("apns-topic", topicHdr)
         , ("apns-priority", prioHdr)
-        , ("apns-push-type", pushType)
+        , ("apns-push-type", pushTypeHdr)
         , ("apns-expiration", expiryHdr)
         , ("content-type", "application/json")
         ]

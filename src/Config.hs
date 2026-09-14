@@ -40,6 +40,7 @@ data ApnsConfig = ApnsConfig
   , apnsBundleId :: !Text
   , apnsSandbox :: !Bool
   , apnsSendBadgeCounts :: !Bool
+  , apnsVoip :: !Bool
   , apnsInflightLimit :: !(Maybe Int)
   }
   deriving (Eq, Show)
@@ -84,6 +85,7 @@ instance FromValue ProviderConfig where
         <*> reqKey "bundle_id"
         <*> (fromMaybe False <$> optKey "sandbox")
         <*> (fromMaybe True <$> optKey "send_badge_counts")
+        <*> (fromMaybe False <$> optKey "voip")
         <*> optKey "inflight_request_limit"
     parseWebPush =
       WebPushConfig

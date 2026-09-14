@@ -71,12 +71,25 @@ apnsDispatch st n device reqId =
                 && ( isNothing n.typeNotify
                        || (device.devData >>= (.format)) == Just "event_id_only"
                    )
-        case buildApsPayload st.asConfig.apnsSendBadgeCounts isEventIdOnly n device.tweaks devDp of
-          Nothing -> do
-            pure (Processed [])
-          Just apsPayload -> do
-            let payload = encode (mergeRootFields devDp (toJSON apsPayload))
-                apnReq =
+            -- Build (payload, pushType, collapseKey) or Nothing to skip sending.
+            mDispatch
+              | st.asConfig.apnsVoip =
+                  let pl = encode (mergeRootFields devDp (buildVoipPayload n))
+                   in Just (pl, ApnsPushVoip, n.eventId)
+              | otherwise =
+                  case buildApsPayload st.asConfig.apnsSendBadgeCounts isEventIdOnly n device.tweaks devDp of
+                    Nothing -> Nothing
+                    Just apsPayload ->
+                      let pl = encode (mergeRootFields devDp (toJSON apsPayload))
+                          pt =
+                            if isJust apsPayload.apAps.adAlert || isJust apsPayload.apAps.adBadge
+                              then ApnsPushAlert
+                              else ApnsPushBackground
+                       in Just (pl, pt, Nothing)
+        case mDispatch of
+          Nothing -> pure (Processed [])
+          Just (payload, pt, collapse) -> do
+            let apnReq =
                   ApnsRequest
                     { sandbox = st.asConfig.apnsSandbox
                     , privKey = st.asPrivKey
@@ -85,10 +98,10 @@ apnsDispatch st n device reqId =
                     , teamId = st.asConfig.apnsTeamId
                     , topic = st.asConfig.apnsBundleId
                     , priority = priority
-                    , hasAlert = isJust apsPayload.apAps.adAlert || isJust apsPayload.apAps.adBadge
+                    , pushType = pt
                     , token = token
                     , payload = payload
-                    , collapseKey = Nothing
+                    , collapseKey = collapse
                     }
             logDebug $ logStr $ "APS token: " <> T.unpack (noLeakLog 8 token)
             logDebug $ logStr $ "APS sandbox: " <> show st.asConfig.apnsSandbox
@@ -114,6 +127,18 @@ apnsDispatch st n device reqId =
               Left (ApnsNetworkError e) -> do
                 logError $ logStr $ "APNS network error: " <> show e
                 pure (TemporaryFailure Nothing)
+
+buildVoipPayload :: Notification -> Aeson.Value
+buildVoipPayload n =
+  Aeson.object
+    $ catMaybes
+      [ ("event_id" .=) <$> n.eventId
+      , ("room_id" .=) <$> n.roomId
+      , ("sender" .=) <$> n.sender
+      , ("sender_display_name" .=) <$> n.senderDisplayName
+      , ("room_name" .=) <$> n.roomName
+      , ("room_alias" .=) <$> n.roomAlias
+      ]
 
 notifPriority :: Maybe Text -> ApnsPriority
 notifPriority (Just "low") = ApnsLow
@@ -211,8 +236,8 @@ buildApsPayload sendBadgeCounts isEventIdOnly n _tw dp
                       else badge
                 , adAlert =
                     if isEventIdOnly
-                      then defaultAlert dp -- event_id_only: always use default_payload alert
-                      else alert -- full payload: only computed alert, no fallback
+                      then defaultAlert dp <|> Just (ApsAlert "Notification" [])
+                      else alert
                 }
           , apEventId = if isEventIdOnly then n.eventId else alerted n.eventId
           , apRoomId = if isEventIdOnly then n.roomId else alerted n.roomId
