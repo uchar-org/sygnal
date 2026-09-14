@@ -85,7 +85,7 @@ instance FromValue ProviderConfig where
         <*> reqKey "bundle_id"
         <*> (fromMaybe False <$> optKey "sandbox")
         <*> (fromMaybe True <$> optKey "send_badge_counts")
-        <*> (fromMaybe True <$> optKey "voip")
+        <*> (fromMaybe False <$> optKey "voip")
         <*> optKey "inflight_request_limit"
     parseWebPush =
       WebPushConfig
