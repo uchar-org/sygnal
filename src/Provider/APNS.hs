@@ -121,8 +121,8 @@ apnsDispatch st n device reqId =
               Left ApnsRateLimit -> do
                 logWarn "Rate limited — temporary failure"
                 pure (TemporaryFailure (Just 5))
-              Left (ApnsServerError e) -> do
-                logWarn $ logStr $ "APNS server error: " <> show e
+              Left (ApnsServerError e reason) -> do
+                logError $ logStr $ "APNS server error: " <> show e <> " reason=" <> show reason
                 pure (TemporaryFailure Nothing)
               Left (ApnsNetworkError e) -> do
                 logError $ logStr $ "APNS network error: " <> show e

@@ -59,7 +59,7 @@ data ApnsError
   = ApnsBadDeviceToken
   | ApnsUnregistered
   | ApnsRateLimit
-  | ApnsServerError Int
+  | ApnsServerError Int (Maybe Text)
   | ApnsNetworkError Text
   deriving (Show)
 
@@ -327,7 +327,7 @@ classifyResponse rsp = do
       pure . Left $ case (reason :: Maybe Text) of
         Just "BadDeviceToken" -> ApnsBadDeviceToken
         Just "Unregistered" -> ApnsUnregistered
-        _ -> ApnsServerError s
+        r -> ApnsServerError s r
     Nothing -> pure (Left (ApnsNetworkError "no HTTP status in response"))
 
 readBody :: Response -> IO ByteString
