@@ -79,7 +79,7 @@ run = do
               let env = AppEnv{providers = providerMap, recentNotifs = recentNotifs}
                   settings =
                     setPort c.port
-                      $ setHost "*"
+                      $ setHost "127.0.0.1"
                       $ setTimeout 60
                       $ setMaximumBodyFlush (Just 1024)
                       $ defaultSettings
