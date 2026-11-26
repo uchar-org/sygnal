@@ -48,6 +48,9 @@ data ApnsConfig = ApnsConfig
 data WebPushConfig = WebPushConfig
   { wpVapidPrivateKey :: !Text
   , wpVapidPublicKey :: !Text
+  , wpVapidContactEmail :: !Text
+  , wpAllowedEndpoints :: !Text
+  , wpTtl :: !Int
   , wpInflightLimit :: !(Maybe Int)
   }
   deriving (Eq, Show)
@@ -91,6 +94,23 @@ instance FromValue ProviderConfig where
       WebPushConfig
         <$> reqKey "vapid_private_key"
         <*> reqKey "vapid_public_key"
+        <*> reqKey "vapid_contact_email" -- default prefix for email "mailto:"
+        <*> reqKey "allowed_endpoints"
+        -- ```yaml
+        -- allowed_endpoints:
+        --     - "updates.push.services.mozilla.com"
+        --     - "fcm.googleapis.com"
+        --     - "*.notify.windows.com"
+        -- ```
+        -- DEFAULT time-to-live of 15 minuts for webpush, but you can adjust this by setting the `ttl: <number of seconds>` configuration option for the pusher
+
+        -- DEFAULT_MAX_CONNECTIONS = 20
+        -- DEFAULT_TTL = 15 * 60  # in seconds
+        -- # Max payload size is 4096
+        -- MAX_BODY_LENGTH = 1000
+        -- MAX_CIPHERTEXT_LENGTH = 2000
+
+        <*> reqKey "ttl"
         <*> optKey "inflight_request_limit"
 
 loadConfig :: FilePath -> IO (Result Toml.DecodeError Config)
