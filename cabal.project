@@ -9,3 +9,4 @@ constraints:
   , crypton <1.1
   -- bug have been occured due to 0.2.0 version - https://github.com/kazu-yamamoto/network-control/releases/tag/v0.2.0
   , network-control <0.2
+  , http-semantics <0.5
