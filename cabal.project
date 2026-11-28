@@ -4,3 +4,8 @@ packages:
 allow-newer: all
 
 
+constraints:
+  -- match nixpkgs (crypton 1.0 uses memory, 2.x uses ram), maybe we are fix in feautre
+  , crypton <1.1
+  -- bug have been occured due to 0.2.0 version - https://github.com/kazu-yamamoto/network-control/releases/tag/v0.2.0
+  , network-control <0.2

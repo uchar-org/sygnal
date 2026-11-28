@@ -38,10 +38,10 @@ library
   build-depends:
     , aeson
     , async
-    , base
+    , base >= 4.21.0.0
     , bytestring
     , containers
-    , crypton
+    , crypton >=1.0   && <1.1
     , crypton-x509
     , crypton-x509-store
     , crypton-x509-system
