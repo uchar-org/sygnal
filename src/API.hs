@@ -9,6 +9,7 @@ import Control.Monad.Trans.Except (runExceptT)
 import Data.Aeson (Value (..))
 import Data.Aeson.KeyMap qualified as KM
 import Data.ByteString.Char8 qualified as BC
+import Data.Either (lefts)
 import Data.List (partition)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
@@ -61,7 +62,7 @@ notify' env (PushNotification n) = do
   results <- liftIO $ forConcurrently deduped $ \device ->
     runExceptT (runHandler' (dispatchDevice env n device))
   let rejected = [pk | Right pks <- results, pk <- pks]
-  case [e | Left e <- results] of
+  case lefts results of
     (e : _) -> throwError e
     [] -> pure (NotifyRes rejected)
 
@@ -72,34 +73,33 @@ dispatchDevice env n device = withLog "api" $ do
     logDebug $ logStr $ "CONTENT_Notification: " <> show n{devices = maskPushkey <$> (n.devices)}
     logInfo $ logStr $ "DEDUP_CHECK event_id=" <> show n.eventId <> " client_id=" <> show (pusherClientId device)
     isDup <- liftIO $ checkRecentDup (recentNotifs env) n device
-    if isDup
-      then do
-        logInfo "Skipping duplicate notification (same event+client dispatched recently)"
-        pure []
-      else do
-        case Map.lookup (appId device) (providers env) of
-          Nothing -> do
-            logWarn "Unknown appId and device rejected"
-            pure [pushkey device]
-          Just p -> do
-            logDebug "Dispatching"
-            res <- liftIO (dispatch p n device reqId)
-            case res of
-              Processed [] -> do
-                logInfo "Delivered"
-                pure []
-              Processed rejected -> do
-                logWarn $ logStr $ "Rejected: " <> show (map (noLeakLog 8) rejected)
-                pure rejected
-              TemporaryFailure (Just retryAfter) -> do
-                logWarn $ logStr $ "Temporary failure, retry-after=" <> show retryAfter
-                throwError err502{errHeaders = [("Retry-After", BC.pack (show retryAfter))]}
-              TemporaryFailure Nothing -> do
-                logWarn "Temporary failure"
-                throwError err502
-              InternalFailure msg -> do
-                logError $ logStr $ "Internal failure: " <> msg
-                throwError err500
+    if isDup then do
+      logInfo "Skipping duplicate notification (same event+client dispatched recently)"
+      pure []
+    else do
+      case Map.lookup (appId device) (providers env) of
+        Nothing -> do
+          logWarn "Unknown appId and device rejected"
+          pure [pushkey device]
+        Just p -> do
+          logDebug "Dispatching"
+          res <- liftIO (dispatch p n device reqId)
+          case res of
+            Processed [] -> do
+              logInfo "Delivered"
+              pure []
+            Processed rejected -> do
+              logWarn $ logStr $ "Rejected: " <> show (map (noLeakLog 8) rejected)
+              pure rejected
+            TemporaryFailure (Just retryAfter) -> do
+              logWarn $ logStr $ "Temporary failure, retry-after=" <> show retryAfter
+              throwError err502{errHeaders = [("Retry-After", BC.pack (show retryAfter))]}
+            TemporaryFailure Nothing -> do
+              logWarn "Temporary failure"
+              throwError err502
+            InternalFailure msg -> do
+              logError $ logStr $ "Internal failure: " <> msg
+              throwError err500
 
 {- | Check if this (event_id, pusher_notification_client_identifier) pair was
 dispatched in the last 10 seconds. If not, record it and return False.
@@ -115,13 +115,12 @@ checkRecentDup var n device =
         let cutoff = addUTCTime (-10) now
             active = Map.filter (> cutoff) cache
             key = (eid, cid)
-        if Map.member key active
-          then do
-            writeTVar var active
-            pure True
-          else do
-            writeTVar var (Map.insert key now active)
-            pure False
+        if Map.member key active then do
+          writeTVar var active
+          pure True
+        else do
+          writeTVar var (Map.insert key now active)
+          pure False
     _ -> pure False
 
 deduplicateByClientId :: Map AppId Provider -> [Device] -> [Device]
@@ -149,7 +148,7 @@ maskPushkey :: Device -> Device
 maskPushkey d = d{pushkey = noLeakLog 8 d.pushkey}
 
 withLog :: (?logEnv :: LogEnv) => Namespace -> KatipContextT Handler a -> Handler a
-withLog ns = runKatipContextT ?logEnv (mempty :: LogContexts) ns
+withLog = runKatipContextT ?logEnv (mempty :: LogContexts)
 
 runApi :: (?logEnv :: LogEnv) => AppEnv -> Application
 runApi env =

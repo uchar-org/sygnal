@@ -61,7 +61,7 @@ makeApnsState cfg = do
 
 apnsDispatch :: (?logEnv :: LogEnv) => ApnsState -> Notification -> Device -> Text -> IO DispatchResult
 apnsDispatch st n device reqId =
-  let nmsps = Namespace $ [T.pack ("APNS_PROVIDER:" <> show reqId)]
+  let nmsps = Namespace [T.pack ("APNS_PROVIDER:" <> show reqId)]
    in runKatipContextT ?logEnv (mempty :: LogContexts) nmsps $ do
         let token = normalizeToken device.pushkey
             priority = notifPriority n.prio
@@ -82,9 +82,10 @@ apnsDispatch st n device reqId =
                     Just apsPayload ->
                       let pl = encode (mergeRootFields devDp (toJSON apsPayload))
                           pt =
-                            if isJust apsPayload.apAps.adAlert || isJust apsPayload.apAps.adBadge
-                              then ApnsPushAlert
-                              else ApnsPushBackground
+                            if isJust apsPayload.apAps.adAlert || isJust apsPayload.apAps.adBadge then
+                              ApnsPushAlert
+                            else
+                              ApnsPushBackground
                        in Just (pl, pt, Nothing)
         case mDispatch of
           Nothing -> pure (Processed [])
@@ -231,13 +232,15 @@ buildApsPayload sendBadgeCounts isEventIdOnly n _tw dp
                 { adMutableContent = 1
                 , adContentAvailable = if isEventIdOnly then Just 1 else Nothing
                 , adBadge =
-                    if isEventIdOnly
-                      then Nothing
-                      else badge
+                    if isEventIdOnly then
+                      Nothing
+                    else
+                      badge
                 , adAlert =
-                    if isEventIdOnly
-                      then defaultAlert dp <|> Just (ApsAlert "Notification" [])
-                      else alert
+                    if isEventIdOnly then
+                      defaultAlert dp <|> Just (ApsAlert "Notification" [])
+                    else
+                      alert
                 }
           , apEventId = if isEventIdOnly then n.eventId else alerted n.eventId
           , apRoomId = if isEventIdOnly then n.roomId else alerted n.roomId
@@ -249,13 +252,15 @@ buildApsPayload sendBadgeCounts isEventIdOnly n _tw dp
           , apType = Nothing
           , apUserIsTarget = Nothing
           , apUnreadCount =
-              if isEventIdOnly && sendBadgeCounts
-                then n.counts >>= (.unread)
-                else Nothing
+              if isEventIdOnly && sendBadgeCounts then
+                n.counts >>= (.unread)
+              else
+                Nothing
           , apMissedCalls =
-              if isEventIdOnly && sendBadgeCounts
-                then n.counts >>= (.missedCalls)
-                else Nothing
+              if isEventIdOnly && sendBadgeCounts then
+                n.counts >>= (.missedCalls)
+              else
+                Nothing
           }
  where
   alert = apsAlert n
@@ -333,6 +338,6 @@ memberAlert n name =
       Just
         $ maybe
           (ApsAlert "USER_INVITE_TO_CHAT" [name])
-          (\r -> ApsAlert "USER_INVITE_TO_NAMED_ROOM" [name, r])
-          (clip <$> (n.roomName <|> n.roomAlias))
+          ((\r -> ApsAlert "USER_INVITE_TO_NAMED_ROOM" [name, r]) . clip)
+          (n.roomName <|> n.roomAlias)
     _ -> Nothing

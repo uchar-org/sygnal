@@ -298,9 +298,10 @@ tlsReadN ctx bufRef = go
   go 0 = pure BS.empty
   go n = do
     buf <- readIORef bufRef
-    if BS.null buf
-      then TLS.recvData ctx >>= consume n
-      else consume n buf
+    if BS.null buf then
+      TLS.recvData ctx >>= consume n
+    else
+      consume n buf
   consume n chunk
     | BS.length chunk >= n = do
         let (taken, rest) = BS.splitAt n chunk
@@ -332,6 +333,7 @@ readBody rsp = loop []
  where
   loop acc = do
     chunk <- getResponseBodyChunk rsp
-    if BS.null chunk
-      then pure (BS.concat (reverse acc))
-      else loop (chunk : acc)
+    if BS.null chunk then
+      pure (BS.concat (reverse acc))
+    else
+      loop (chunk : acc)

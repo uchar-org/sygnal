@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TupleSections #-}
 
 module Server (run) where
 
@@ -38,7 +39,7 @@ rawNotifyLogger app req respond
         $ logStr
         $ "RAW_NOTIFY_DATA: " <> show body
       ref <- newIORef body
-      let req' = setRequestBodyChunks (atomicModifyIORef ref (\b -> (BS.empty, b))) req
+      let req' = setRequestBodyChunks (atomicModifyIORef ref (BS.empty,)) req
       app req' respond
   | otherwise = app req respond
  where
@@ -81,6 +82,5 @@ run = do
                     setPort c.port
                       $ setHost "127.0.0.1"
                       $ setTimeout 60
-                      $ setMaximumBodyFlush (Just 1024)
-                      $ defaultSettings
+                      $ setMaximumBodyFlush (Just 1024) defaultSettings
               liftIO $ runSettings settings (catchExceptions (runApi env))
