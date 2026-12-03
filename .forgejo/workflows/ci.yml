@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+
+  flake-check:
+    name: Nix flake check
+    runs-on: native
+    steps:
+      - uses: actions/checkout@v6
+      - name: nix flake check
+        run: nix flake check --show-trace
+
+  default:
+    name: Default build & test
+    runs-on: native
+    steps:
+      - uses: actions/checkout@v6
+      - name: Default build and run tests
+        run: nix build -L .#default --show-trace
+
+  build:
+    name: Build & test
+    runs-on: native
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and run tests
+        run: nix build -L .#checks.x86_64-linux.build --show-trace
+
+  weeder:
+    name: Weeder
+    runs-on: native
+    steps:
+      - uses: actions/checkout@v6
+      - name: check dead code
+        run: nix build -L .#checks.x86_64-linux.weeder --show-trace
