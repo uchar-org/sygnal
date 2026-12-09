@@ -85,7 +85,7 @@ onlyStrings = KM.filter (\case Aeson.String _ -> True; _ -> False)
 
 fcmDispatch :: (?logEnv :: LogEnv) => FcmState -> Notification -> Device -> Text -> IO DispatchResult
 fcmDispatch st n device reqId =
-  let nmsps = Namespace $ [T.pack ("FCM_PROVIDER :" <> show reqId)]
+  let nmsps = Namespace [T.pack ("FCM_PROVIDER :" <> show reqId)]
    in runKatipContextT ?logEnv (mempty :: LogContexts) nmsps $ do
         tok <- liftIO $ getCachedToken (fsTokenCache st) (fsServiceAccount st)
         let fcmData = buildFcmData n
@@ -131,7 +131,7 @@ buildFcmData n =
     , fdRoomName = roomName n
     , fdRoomAlias = roomAlias n
     , fdMembership = membership n
-    , fdPrio = fromMaybe "high" (prioData <$> prio n)
+    , fdPrio = maybe "high" prioData (prio n)
     , fdUnread = pack . show <$> (counts n >>= unread)
     , fdMissedCalls = pack . show <$> (counts n >>= missedCalls)
     }

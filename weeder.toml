@@ -1,0 +1,6 @@
+roots = [
+  "^Main.main$",
+  # Helpers
+  "^Server.rawNotifyLogger$",
+]
+type-class-roots = true

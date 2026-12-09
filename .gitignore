@@ -53,3 +53,4 @@ result
 tmp/
 
 test/outputs
+.pre-commit*

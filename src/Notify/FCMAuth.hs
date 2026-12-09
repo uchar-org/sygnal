@@ -15,7 +15,7 @@ import Control.Concurrent.STM (TVar, atomically, newTVarIO, readTVarIO, writeTVa
 import Control.Lens (re, (&), (?~), (^.))
 import Crypto.JOSE.Compact (encodeCompact)
 import Crypto.JOSE.JWK (fromRSA)
-import Crypto.JOSE.JWS (Alg (RS256), newJWSHeaderProtected)
+import Crypto.JOSE.JWS (Alg (RS256), getProtected, newJWSHeader)
 import Crypto.JWT
   ( Audience (..)
   , ClaimsSet
@@ -71,7 +71,7 @@ instance FromJSON ServiceAccount where
 loadServiceAccount :: FilePath -> IO ServiceAccount
 loadServiceAccount path = do
   raw <- BL.readFile path
-  either (\x -> fail x) pure (Aeson.eitherDecode raw)
+  either fail pure (Aeson.eitherDecode raw)
 
 -- ---------------------------------------------------------------------
 -- FCM claims subtype (adds the non-standard "scope" claim)
@@ -105,11 +105,15 @@ buildAssertion sa = do
       claims =
         FcmClaims
           $ emptyClaimsSet
-            & claimIss ?~ (saClientEmail sa ^. re string)
-            & claimAud ?~ Audience [saTokenUri sa ^. re string]
-            & claimIat ?~ NumericDate now
-            & claimExp ?~ NumericDate exp'
-      header = newJWSHeaderProtected RS256
+            & claimIss
+              ?~ (saClientEmail sa ^. re string)
+            & claimAud
+              ?~ Audience [saTokenUri sa ^. re string]
+            & claimIat
+              ?~ NumericDate now
+            & claimExp
+              ?~ NumericDate exp'
+      header = newJWSHeader (getProtected, RS256)
   result <- runJOSE (signJWT jwk header claims)
   either (fail . show) pure (result :: Either JWTError SignedJWT)
 
