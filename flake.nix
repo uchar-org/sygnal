@@ -44,11 +44,38 @@
           hl = pkgs.haskell.lib;
 
           pinned = {
+            aeson = null;
+            aeson-pretty = "0.8.11";
+            # warp 3.4.22's stack, nixpkgs has APIs too old for it.
+            network = "3.2.16.0";
+            time-manager = "0.5.2";
+            http2 = "5.4.14";
+            http-semantics = "0.4.2";
+            recv = "0.1.3";
+            auto-update = "0.2.8";
+            simple-sendfile = "0.2.33";
+            http-date = "0.0.13";
+            network-byte-order = "0.1.10";
+            crypton = "1.0.6";
+            crypton-x509 = "1.8.0";
+            crypton-x509-store = "1.8.0";
+            crypton-x509-system = "1.8.0";
+            crypton-x509-validation = "1.8.0";
+            crypton-connection = "0.4.5";
             algebraic-graphs = "0.8";
+            http-api-data = "0.7";
+            http-types = "0.12.6";
+            http-client-tls = "0.4.0";
             skeletest = "0.4.3";
+            tls = "2.2.2";
+            tasty = "1.5.5";
+            wai = null;
+            warp = null;
           };
 
           jailbreaks = [
+            "attoparsec-aeson"
+            "deriving-aeson"
             "binary-instances"
             "brick"
             "cabal-install-parsers"
@@ -61,11 +88,13 @@
             "ghc-lib-parser"
             "ghc-trace-events"
             "hie-compat"
-            "http-api-data"
             "lukko"
+            "lens-aeson"
             "optparse-generic"
             "ordered-containers"
             "rebase"
+            "recover-rtti"
+            "sandwich"
             "servant"
             "servant-client"
             "servant-client-core"
