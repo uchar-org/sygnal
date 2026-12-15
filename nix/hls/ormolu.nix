@@ -1,8 +1,34 @@
-{ mkDerivation, ansi-terminal, array, base, binary, bytestring
-, Cabal-syntax, choice, containers, Diff, directory, file-embed
-, filepath, ghc-lib-parser, hspec, hspec-discover, hspec-megaparsec
-, lib, megaparsec, MemoTrie, mtl, optparse-applicative, path
-, path-io, QuickCheck, syb, temporary, text, th-env, unliftio
+{
+  mkDerivation,
+  ansi-terminal,
+  array,
+  base,
+  binary,
+  bytestring,
+  Cabal-syntax,
+  choice,
+  containers,
+  Diff,
+  directory,
+  file-embed,
+  filepath,
+  ghc-lib-parser,
+  hspec,
+  hspec-discover,
+  hspec-megaparsec,
+  lib,
+  megaparsec,
+  MemoTrie,
+  mtl,
+  optparse-applicative,
+  path,
+  path-io,
+  QuickCheck,
+  syb,
+  temporary,
+  text,
+  th-env,
+  unliftio,
 }:
 mkDerivation {
   pname = "ormolu";
@@ -11,18 +37,53 @@ mkDerivation {
   isLibrary = true;
   isExecutable = true;
   libraryHaskellDepends = [
-    ansi-terminal array base binary bytestring Cabal-syntax choice
-    containers Diff directory file-embed filepath ghc-lib-parser
-    megaparsec MemoTrie mtl syb text
+    ansi-terminal
+    array
+    base
+    binary
+    bytestring
+    Cabal-syntax
+    choice
+    containers
+    Diff
+    directory
+    file-embed
+    filepath
+    ghc-lib-parser
+    megaparsec
+    MemoTrie
+    mtl
+    syb
+    text
   ];
   executableHaskellDepends = [
-    base Cabal-syntax containers directory filepath ghc-lib-parser
-    optparse-applicative text th-env unliftio
+    base
+    Cabal-syntax
+    containers
+    directory
+    filepath
+    ghc-lib-parser
+    optparse-applicative
+    text
+    th-env
+    unliftio
   ];
   testHaskellDepends = [
-    base Cabal-syntax choice containers directory filepath
-    ghc-lib-parser hspec hspec-megaparsec megaparsec path path-io
-    QuickCheck temporary text
+    base
+    Cabal-syntax
+    choice
+    containers
+    directory
+    filepath
+    ghc-lib-parser
+    hspec
+    hspec-megaparsec
+    megaparsec
+    path
+    path-io
+    QuickCheck
+    temporary
+    text
   ];
   testToolDepends = [ hspec-discover ];
   doCheck = false;

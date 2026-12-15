@@ -1,10 +1,38 @@
-{ mkDerivation, aeson, async, base, base16-bytestring, bytestring
-, co-log-core, conduit, conduit-extra, containers, cryptohash-sha1
-, deepseq, directory, exceptions, extra, file-embed, filelock
-, filepath, ghc, lib, optparse-applicative, prettyprinter, process
-, tasty, tasty-expected-failure, tasty-hunit, template-haskell
-, temporary, text, time, transformers, unix-compat
-, unordered-containers, yaml
+{
+  mkDerivation,
+  aeson,
+  async,
+  base,
+  base16-bytestring,
+  bytestring,
+  co-log-core,
+  conduit,
+  conduit-extra,
+  containers,
+  cryptohash-sha1,
+  deepseq,
+  directory,
+  exceptions,
+  extra,
+  file-embed,
+  filelock,
+  filepath,
+  ghc,
+  lib,
+  optparse-applicative,
+  prettyprinter,
+  process,
+  tasty,
+  tasty-expected-failure,
+  tasty-hunit,
+  template-haskell,
+  temporary,
+  text,
+  time,
+  transformers,
+  unix-compat,
+  unordered-containers,
+  yaml,
 }:
 mkDerivation {
   pname = "hie-bios";
@@ -13,20 +41,59 @@ mkDerivation {
   isLibrary = true;
   isExecutable = true;
   libraryHaskellDepends = [
-    aeson base base16-bytestring bytestring co-log-core conduit
-    conduit-extra containers cryptohash-sha1 deepseq directory
-    exceptions extra file-embed filelock filepath ghc prettyprinter
-    template-haskell temporary text time transformers unix-compat
-    unordered-containers yaml
+    aeson
+    base
+    base16-bytestring
+    bytestring
+    co-log-core
+    conduit
+    conduit-extra
+    containers
+    cryptohash-sha1
+    deepseq
+    directory
+    exceptions
+    extra
+    file-embed
+    filelock
+    filepath
+    ghc
+    prettyprinter
+    template-haskell
+    temporary
+    text
+    time
+    transformers
+    unix-compat
+    unordered-containers
+    yaml
   ];
   executableHaskellDepends = [
-    base co-log-core directory filepath optparse-applicative
+    base
+    co-log-core
+    directory
+    filepath
+    optparse-applicative
     prettyprinter
   ];
   testHaskellDepends = [
-    aeson async base co-log-core directory extra filepath ghc
-    prettyprinter process tasty tasty-expected-failure tasty-hunit
-    temporary text transformers yaml
+    aeson
+    async
+    base
+    co-log-core
+    directory
+    extra
+    filepath
+    ghc
+    prettyprinter
+    process
+    tasty
+    tasty-expected-failure
+    tasty-hunit
+    temporary
+    text
+    transformers
+    yaml
   ];
   doCheck = false;
   homepage = "https://github.com/haskell/hie-bios";

@@ -1,9 +1,32 @@
-{ mkDerivation, aeson, aeson-pretty, ansi-terminal, base
-, containers, data-default, deepseq, Diff, directory, exceptions
-, filepath, ghc, hedgehog, lib, megaparsec, ordered-containers
-, parser-combinators, pretty, process, recover-rtti
-, strip-ansi-escape, template-haskell, terminal-size, text, time
-, transformers, unliftio
+{
+  mkDerivation,
+  aeson,
+  aeson-pretty,
+  ansi-terminal,
+  base,
+  containers,
+  data-default,
+  deepseq,
+  Diff,
+  directory,
+  exceptions,
+  filepath,
+  ghc,
+  hedgehog,
+  lib,
+  megaparsec,
+  ordered-containers,
+  parser-combinators,
+  pretty,
+  process,
+  recover-rtti,
+  strip-ansi-escape,
+  template-haskell,
+  terminal-size,
+  text,
+  time,
+  transformers,
+  unliftio,
 }:
 mkDerivation {
   pname = "skeletest";
@@ -12,16 +35,48 @@ mkDerivation {
   isLibrary = true;
   isExecutable = true;
   libraryHaskellDepends = [
-    aeson aeson-pretty ansi-terminal base containers deepseq Diff
-    directory exceptions filepath ghc hedgehog megaparsec
-    ordered-containers parser-combinators pretty process recover-rtti
-    strip-ansi-escape template-haskell terminal-size text time
-    transformers unliftio
+    aeson
+    aeson-pretty
+    ansi-terminal
+    base
+    containers
+    deepseq
+    Diff
+    directory
+    exceptions
+    filepath
+    ghc
+    hedgehog
+    megaparsec
+    ordered-containers
+    parser-combinators
+    pretty
+    process
+    recover-rtti
+    strip-ansi-escape
+    template-haskell
+    terminal-size
+    text
+    time
+    transformers
+    unliftio
   ];
-  executableHaskellDepends = [ base text unliftio ];
+  executableHaskellDepends = [
+    base
+    text
+    unliftio
+  ];
   testHaskellDepends = [
-    aeson base containers data-default directory filepath process text
-    transformers unliftio
+    aeson
+    base
+    containers
+    data-default
+    directory
+    filepath
+    process
+    text
+    transformers
+    unliftio
   ];
   homepage = "https://github.com/brandonchinn178/skeletest#readme";
   description = "Batteries-included, opinionated test framework";
