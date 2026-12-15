@@ -249,6 +249,8 @@ withApnsConn host client = do
                 cfg
                   { confSendAll = TLS.sendData ctx . BL.fromStrict
                   , confReadN = tlsReadN ctx bufRef
+                  , confSendAllWith = Nothing
+                  , confReadNWith = Nothing
                   }
               cliCfg =
                 defaultClientConfig
