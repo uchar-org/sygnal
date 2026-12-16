@@ -72,7 +72,8 @@ dispatchDevice env n device = withLog "api" $ do
   katipAddContext (sl "app_id" (device.appId) <> sl "pushkey" (noLeakLog 8 (device.pushkey)) <> sl "req_id" reqId) $ do
     logDebug $ logStr $ "CONTENT_Notification: " <> show n{devices = maskPushkey <$> (n.devices)}
     logInfo $ logStr $ "DEDUP_CHECK event_id=" <> show n.eventId <> " client_id=" <> show (pusherClientId device)
-    isDup <- liftIO $ checkRecentDup (recentNotifs env) n device
+    -- isDup <- liftIO $ checkRecentDup (recentNotifs env) n device
+    let isDup = False
     if isDup then do
       logInfo "Skipping duplicate notification (same event+client dispatched recently)"
       pure []
