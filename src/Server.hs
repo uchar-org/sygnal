@@ -73,7 +73,7 @@ run = do
           case cn of
             Failure _ -> logError "Failed to load config"
             Success _ c -> do
-              logInfo $ logStr $ "Applicatio configuration" <> show c
+              logInfo $ logStr $ "Application configuration" <> show c
               providerMap <- liftIO (traverse makeProvider c.apps)
               recentNotifs <- liftIO (newTVarIO Map.empty)
               logInfo $ logStr $ "Starting on port " <> show c.port

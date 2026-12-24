@@ -5,6 +5,7 @@ module API where
 import API.Util (errorFormatters)
 import Control.Concurrent.Async (forConcurrently)
 import Control.Concurrent.STM (TVar, atomically, readTVar, writeTVar)
+import Control.Monad (when)
 import Control.Monad.Trans.Except (runExceptT)
 import Data.Aeson (Value (..))
 import Data.Aeson.KeyMap qualified as KM
@@ -50,15 +51,23 @@ apiHandlers env =
     , notify = notify' env
     }
 
+maxDevices :: Int
+maxDevices = 100
+
 notify' :: (?logEnv :: LogEnv) => AppEnv -> PushNotification -> Handler NotifyRes
 notify' env (PushNotification n) = do
   let total = length (devices n)
       deduped = deduplicateByClientId (providers env) (devices n)
       dedupedCount = length deduped
-  runKatipContextT ?logEnv (mempty :: LogContexts) "api"
-    $ logInfo
-    $ logStr
-    $ "Devices in request: " <> show total <> ", after dedup: " <> show dedupedCount
+  when (total > maxDevices) $ do
+    runKatipContextT ?logEnv (mempty :: LogContexts) "api"
+      $ logWarn
+      $ logStr
+      $ "Too many devices in request: " <> show total -- CHECK: warning is error? can/should we throw it? if yes implement it
+      -- runKatipContextT ?logEnv (mempty :: LogContexts) "api"
+      --   $ logInfo
+      --   $ logStr
+      --   $ "Devices in request: " <> show total <> ", after dedup: " <> show dedupedCount
   results <- liftIO $ forConcurrently deduped $ \device ->
     runExceptT (runHandler' (dispatchDevice env n device))
   let rejected = [pk | Right pks <- results, pk <- pks]
